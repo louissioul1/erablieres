@@ -261,11 +261,31 @@ let watchId=null, fix=null, follow=false, firstFix=null;
 const gpsErr=e=>e&&e.code===1?"Accès à la position refusé. iPhone : Réglages › Confidentialité › Service de localisation › Safari (ou Érablière) › « Lorsque l'app est active » et « Position exacte ».":"Signal GPS introuvable pour l'instant. Réessayez à découvert.";
 function locBtn(){const b=$("#bLoc");b.classList.toggle("on",watchId!=null&&!follow);b.classList.toggle("follow",follow)}
 function startGps(){if(watchId!=null)return true;if(!navigator.geolocation){banner("Ce navigateur n'a pas de GPS.",4000);return false}
- watchId=navigator.geolocation.watchPosition(p=>{fix={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};drawMe();
+ watchId=navigator.geolocation.watchPosition(p=>{fix={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};drawMe();sharePos();
   if(follow)map.setView([fix.lat,fix.lng],Math.max(map.getZoom(),17));if(firstFix){firstFix(fix);firstFix=null}if(drawing&&drawing.kind==="gps")recPt(fix)},
   e=>{if(e.code===1){banner(gpsErr(e),8000);stopGps()}else if(!fix)banner(gpsErr(e),5000)},{enableHighAccuracy:true,maximumAge:2000});
  locBtn();return true}
-function stopGps(){if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;follow=false;fix=null;gMe.clearLayers();$("#gpsinfo").classList.remove("on");locBtn()}
+function stopGps(){unsharePos();if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;follow=false;fix=null;gMe.clearLayers();$("#gpsinfo").classList.remove("on");locBtn()}
+// ---------- positions de l'équipe
+const SHARE_K="erab_share", PEERS_K="erab_peers";
+const shareOn=()=>ls.get(SHARE_K,true), peersOn=()=>ls.get(PEERS_K,true);
+let peers=[], lastPub=null;
+const gPeers=L.layerGroup().addTo(map);
+document.head.insertAdjacentHTML("beforeend",`<style>.peer{width:28px;height:28px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 1px 4px #0007;color:#fff;font:700 13px/22px system-ui,sans-serif;text-align:center}.peer.old{opacity:.5;filter:grayscale(.6)}.peerlbl{font-weight:600;padding:1px 6px}</style>`);
+const agoTxt=iso=>{const m=Math.max(0,Math.round((Date.now()-new Date(iso))/60000));return m<1?"à l'instant":m<60?`il y a ${m} min`:`il y a ${Math.floor(m/60)} h${m%60?" "+String(m%60).padStart(2,"0"):""}`};
+function sharePos(force){if(!fix||!store||store.kind!=="fire"||!me.email||!shareOn())return;const now=Date.now();
+ if(!force&&lastPub){const dx=(fix.lng-lastPub.lng)*78000,dy=(fix.lat-lastPub.lat)*111000,dm=Math.hypot(dx,dy);if(now-lastPub.t<5000||(now-lastPub.t<20000&&dm<15))return}
+ if(!ls.get("erab_share_vu",false)){ls.set("erab_share_vu",true);banner("Votre position est visible par l'équipe tant que le GPS est allumé (Réglages pour arrêter).",7000)}
+ lastPub={lat:fix.lat,lng:fix.lng,t:now};
+ store.hardSet("positions",me.email,{nom:me.nom,lat:+fix.lat.toFixed(6),lng:+fix.lng.toFixed(6),acc:Math.round(fix.acc||0),sect:curSect,actif:true,at:new Date().toISOString()}).catch(e=>console.warn("position",e.code||e))}
+function unsharePos(){if(!lastPub||!store||store.kind!=="fire"||!me.email)return;lastPub=null;store.hardSet("positions",me.email,{nom:me.nom,actif:false,at:new Date().toISOString()}).catch(()=>{})}
+addEventListener("pagehide",unsharePos);
+function drawPeers(){gPeers.clearLayers();if(!peersOn())return;const now=Date.now();
+ peers.forEach(p=>{if(p.id===me.email||p.lat==null||p.actif===false)return;const age=(now-new Date(p.at))/60000;if(!(age<240))return;
+  const nom=(membres.find(m=>m.id===p.id)||{}).nom||p.nom||p.id.split("@")[0];
+  L.marker([p.lat,p.lng],{icon:L.divIcon({className:"",iconSize:[28,28],iconAnchor:[14,14],html:`<div class="peer${age>10?" old":""}" style="--c:${memCol(p.id)}">${esc(nom.trim().charAt(0).toUpperCase())}</div>`}),zIndexOffset:900,keyboard:false})
+   .bindTooltip(`${esc(nom)} · ${agoTxt(p.at)}`,{permanent:true,direction:"top",offset:[0,-14],className:"peerlbl"}).addTo(gPeers)})}
+setInterval(drawPeers,60000);
 function drawMe(){gMe.clearLayers();if(!fix)return;L.circle([fix.lat,fix.lng],{pane:"me",renderer:meR,radius:fix.acc,color:"#2f7bf0",weight:1,fillOpacity:.12,interactive:false}).addTo(gMe);
  L.circleMarker([fix.lat,fix.lng],{pane:"me",renderer:meR,radius:8,color:"#fff",weight:3,fillColor:"#2f7bf0",fillOpacity:1,interactive:false}).addTo(gMe);
  const nl=nearestLine(fix.lat,fix.lng);
@@ -319,7 +339,10 @@ function startData(){
  store.sub("heures",list=>{heures=list;if(tab==="heures")render();dRefresh()});
  store.sub("config",list=>{cfg=Object.fromEntries(list.map(d=>[d.id,d]));flushNtfy();if(tab==="reglages")render()});
  store.sub("capteurs",l=>{vac=l;drawVac();if(tab==="vide")render();dRefresh()});
- if(isEd())store.sub("membres",list=>{membres=list;if(tab==="reglages")render();dRefresh()});
+ store.sub("membres",list=>{membres=list;const mm=list.find(x=>x.id===me.email);
+  if(mm&&store.kind==="fire"){const r=mm.role==="admin"?"admin":"membre";if(r!==role){ls.set("erab_member",mm);banner(r==="admin"?"Vous êtes maintenant administrateur.":"Vous êtes maintenant membre.",3000);setTimeout(()=>location.reload(),1800);return}}
+  if(tab==="reglages")render();dRefresh();drawPeers()});
+ if(store.kind==="fire")store.sub("positions",l=>{peers=l;drawPeers();dRefresh()});
  sectUI();syncState();}
 
 // ---------- vues du menu
@@ -379,7 +402,11 @@ function vReg(){const a=cfg.alertes||{};
  return `<div class="h2">Réglages</div>
  <label class="f">Mon compte</label>
  <div class="pos">${esc(me.nom)}${me.email?` · ${esc(me.email)}`:""} · ${isEd()?"administrateur":"membre"}${store.kind==="local"?"<br><span class=meta>Mode essai : les données restent sur cet appareil. Branchez Firebase pour partager avec l'équipe.</span>":""}</div>
- ${store.kind==="fire"?`<div class="row" style="margin-top:8px"><button class="btn" id="bOut">Se déconnecter</button></div>`:""}
+ ${store.kind==="fire"?`<div class="row" style="margin-top:8px"><button class="btn" id="bOut">Se déconnecter</button></div>
+ <label class="f">Position sur le terrain</label>
+ <label class="small" style="display:flex;gap:10px;align-items:center;min-height:40px"><input type="checkbox" id="shareTg" style="width:22px;height:22px" ${shareOn()?"checked":""}> Partager ma position avec l'équipe</label>
+ <label class="small" style="display:flex;gap:10px;align-items:center;min-height:40px"><input type="checkbox" id="peersTg" style="width:22px;height:22px" ${peersOn()?"checked":""}> Voir la position de l'équipe sur la carte</label>
+ <p class="small" style="margin:0">Votre position est envoyée seulement quand le GPS de l'app est allumé (bouton de localisation), environ toutes les 20 secondes. Elle n'est plus envoyée quand vous fermez le GPS ou l'app.</p>`:""}
  <label class="f">Carte hors ligne</label>
  <p class="small" style="margin:0 0 8px">Les tuiles déjà vues restent en mémoire. Avant d'aller dans un secteur sans réseau, préparez le fond satellite de toute l'érablière (environ 600 tuiles, 15 à 25 Mo).</p>
  <div class="row"><button class="btn" id="bOff">Préparer la carte hors ligne</button></div><div class="small" id="offMsg"></div>
@@ -391,7 +418,7 @@ function vReg(){const a=cfg.alertes||{};
  <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="ntSkip" ${a.skipUid===me.uid?"checked":""} style="width:22px;height:22px"> Ne pas m'alerter pour mes propres actions</label>
  <div class="row" style="margin-top:8px"><button class="btn pri" id="ntSave">Enregistrer</button><button class="btn" id="ntTest">Envoyer un test</button></div><div class="small" id="ntMsg"></div>
  <label class="f">Équipe</label>
- ${membres.map(m=>`<div class="item" style="cursor:default;align-items:center"><div style="flex:1">${esc(m.nom||m.id)}<div class="meta">${esc(m.id)} · ${m.role==="admin"?"administrateur":"membre"}</div></div>${m.id!==me.email?`<button class="chip" data-rm="${esc(m.id)}">Retirer</button>`:""}</div>`).join("")}
+ ${membres.map(m=>`<div class="item" style="cursor:default;align-items:center"><div style="flex:1">${esc(m.nom||m.id)}<div class="meta">${esc(m.id)} · ${m.role==="admin"?"administrateur":"membre"}</div></div>${m.id!==me.email?`<button class="chip" data-role="${esc(m.id)}" data-to="${m.role==="admin"?"membre":"admin"}">${m.role==="admin"?"Mettre membre":"Mettre admin"}</button><button class="chip" data-rm="${esc(m.id)}">Retirer</button>`:""}</div>`).join("")}
  <div class="row" style="margin-top:10px"><input type="email" id="mEmail" placeholder="courriel@exemple.com" style="flex:2"><select id="mRole" style="flex:1"><option value="membre">Membre</option><option value="admin">Admin</option></select></div>
  <input type="text" id="mNom" placeholder="Nom (ex. Pierre)" style="margin-top:8px">
  <div class="row" style="margin-top:8px"><button class="btn pri" id="mAdd">Ajouter à l'équipe</button></div><div class="small" id="mMsg"></div>
@@ -435,6 +462,11 @@ function bindView(v){
  on("#ntTest",async()=>{const t=$("#ntTopic").value.trim();if(!t)return;try{await fetch("https://ntfy.sh/"+encodeURIComponent(t),{method:"POST",body:"Test : les alertes de l'érablière fonctionnent.",headers:{Title:"Erablieres",Tags:"maple_leaf"}});$("#ntMsg").textContent="Test envoyé."}catch(e){$("#ntMsg").textContent="Envoi impossible (réseau)."}});
  on("#mAdd",async()=>{const e=$("#mEmail").value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){$("#mMsg").textContent="Courriel invalide.";return}await store.set("membres",e,{role:$("#mRole").value,nom:$("#mNom").value.trim(),ajoutePar:me.uid,at:new Date().toISOString()});$("#mMsg").textContent=e+" ajouté.";logAct("carte","Équipe : "+($("#mNom").value.trim()||e)+" ajouté")});
  v.querySelectorAll("[data-rm]").forEach(b=>b.onclick=async()=>{if(b.dataset.ok){await store.del("membres",b.dataset.rm);return}b.dataset.ok=1;b.textContent="Confirmer"});
+ v.querySelectorAll("[data-role]").forEach(b=>b.onclick=async()=>{const id=b.dataset.role,to=b.dataset.to,m=membres.find(x=>x.id===id);if(!b.dataset.ok){b.dataset.ok=1;b.textContent=to==="admin"?"Confirmer : admin":"Confirmer : membre";return}
+  if(to!=="admin"&&membres.filter(x=>x.role==="admin").length<=1){banner("Il doit rester au moins un administrateur.",4000);return}
+  b.disabled=true;await store.upd("membres",id,{role:to,roleAt:new Date().toISOString(),rolePar:me.email});logAct("carte","Équipe : "+((m&&m.nom)||id)+(to==="admin"?" est maintenant administrateur":" est maintenant membre"))});
+ const shT=v.querySelector("#shareTg");if(shT)shT.onchange=()=>{ls.set(SHARE_K,shT.checked);if(shT.checked)sharePos(true);else unsharePos()};
+ const peT=v.querySelector("#peersTg");if(peT)peT.onchange=()=>{ls.set(PEERS_K,peT.checked);drawPeers()};
  const ki=v.querySelector("#kmlIn");if(ki)ki.onchange=async e=>{const file=e.target.files[0];if(!file)return;let items=[];try{items=parseKml(await file.text())}catch(x){}
   const box=$("#kmlBox");if(!items.length){box.innerHTML=`<div class="err">Aucun élément lisible. Exportez en KML (pas KMZ) depuis My Maps.</div>`;return}
   const n=k=>items.filter(i=>i.kind===k).length;
@@ -760,7 +792,9 @@ function dAlertes(){const oo=dOpen().filter(dIn).filter(o=>!TYPES[o.type]?.w&&["
 function dObsList(){const oo=dOpen().filter(dIn).sort(byPrio);return oo.length?oo.map(o=>{const t=TYPES[o.type]||TYPES.autre;return dItem("obs|"+o.id,t.c,esc(t.l)+(prOf(o)!=="normale"?` <span class="dbadge" style="--c:${PRIOS[prOf(o)].c}">${PRIOS[prOf(o)].l}</span>`:""),`${esc(sectName(sectOf(o)))} · ${ago(o.at)}${asgOf(o).length?" · → "+esc(asgOf(o).map(a=>a.nom).join(", ")):""}${o.note?" · "+esc(String(o.note).slice(0,50)):""}`)}).join(""):`<div class="empty">Aucun signalement ouvert.</div>`}
 function dCaptList(){const vs=vac.filter(dIn).sort(vSort);return vs.length?vs.map(v=>dItem("capteur|"+v.id,vSt(v).c,esc(v.nom),`${(VTYP[v.type]||VTYP.vide).l} · ${vSt(v).l} · ${ago(v.at)}`,`<b>${vFmt(v)}</b>`)).join(""):`<div class="empty">Aucun capteur.</div>`}
 function dEquipe(){const now=heures.filter(h=>h.open&&dIn(h)),as={},em={};dOpen().forEach(o=>asgOf(o).forEach(a=>{em[a.nom]=a.email;(as[a.nom]=as[a.nom]||[]).push(o)}));
- return `<div class="dh">Au travail · ${now.length}</div>${now.map(h=>`<div class="ditem"><i style="background:${"#2fa85f"}"></i><div style="flex:1"><b>${esc(h.byName)}</b><div class="meta">${esc((h.task||h.cat||"Travail"))} · ${esc(sectName(sectOf(h)))} · depuis ${dTl(h.start)}</div></div></div>`).join("")||`<div class="small">Personne de punché.</div>`}
+ const terr=peers.filter(p=>p.lat!=null&&p.actif!==false&&(Date.now()-new Date(p.at))<14400000).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+ return `<div class="dh">Position sur le terrain · ${terr.length}</div>${terr.map(p=>`<div class="ditem" style="cursor:default"><i style="background:${memCol(p.id)}"></i><div style="flex:1"><b>${esc((membres.find(m=>m.id===p.id)||{}).nom||p.nom||p.id)}</b><div class="meta">${esc(sectName(p.sect||DEF))} · ${agoTxt(p.at)}</div></div></div>`).join("")||`<div class="small">Personne ne partage sa position.</div>`}
+ <div class="dh">Au travail · ${now.length}</div>${now.map(h=>`<div class="ditem"><i style="background:${"#2fa85f"}"></i><div style="flex:1"><b>${esc(h.byName)}</b><div class="meta">${esc((h.task||h.cat||"Travail"))} · ${esc(sectName(sectOf(h)))} · depuis ${dTl(h.start)}</div></div></div>`).join("")||`<div class="small">Personne de punché.</div>`}
  <div class="dh">Tâches assignées</div>${Object.keys(as).length?Object.entries(as).sort((a,b)=>b[1].length-a[1].length).map(([n,l])=>`<div class="ditem" style="cursor:default"><i style="background:${memCol(em[n])}"></i><div style="flex:1"><b>${esc(n)}</b><div class="meta">${l.length} tâche(s) ouverte(s)${l.some(o=>prOf(o)==="urgent")?" · dont urgente":""}</div></div></div>`).join(""):`<div class="small">Aucune tâche assignée.</div>`}`}
 function dDetail(){const s=dSel;
  if(s.k==="obs"){const o=obsAll.find(x=>x.id===s.id);if(!o)return `<div class="empty">Introuvable.</div>`;const t=TYPES[o.type]||TYPES.autre,ln=allLayer.find(f=>f.id===o.line),pr=prOf(o),as=asgOf(o);
