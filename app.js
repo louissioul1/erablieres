@@ -105,7 +105,9 @@ const Local = (()=>{const K="erab_local_db";let d=ls.get(K,{});const subs={};
   async get(c,id){return d[c]&&d[c][id]?{id,...d[c][id]}:null},
   async set(c,id,v){(d[c]=d[c]||{})[id]=JSON.parse(JSON.stringify(v));save();emit(c)},
   async upd(c,id,v){if(!d[c]||!d[c][id])throw new Error("absent");Object.assign(d[c][id],JSON.parse(JSON.stringify(v)));save();emit(c)},
-  async del(c,id){if(d[c])delete d[c][id];save();emit(c)}}})();
+  async del(c,id){if(d[c])delete d[c][id];save();emit(c)},
+  async hardDel(c,id){if(d[c])delete d[c][id];save();emit(c)},
+  async all(c){return list(c)}}})();
 function Fire(db,F){
  // Hors ligne, Firestore applique l'écriture tout de suite sur l'appareil et l'envoie au retour du réseau.
  const soft=p=>{p.catch(e=>banner("Écriture refusée : "+(e.code||e.message),6000));return Promise.race([p,new Promise(r=>setTimeout(r,2000))])};
@@ -117,7 +119,9 @@ function Fire(db,F){
   set:(c,id,v)=>soft(F.setDoc(F.doc(db,c,id),v)),
   upd:(c,id,v)=>soft(F.updateDoc(F.doc(db,c,id),v)),
   del:(c,id)=>soft(F.deleteDoc(F.doc(db,c,id))),
-  hardSet:(c,id,v)=>F.setDoc(F.doc(db,c,id),v)}}
+  hardSet:(c,id,v)=>F.setDoc(F.doc(db,c,id),v),
+  hardDel:(c,id)=>F.deleteDoc(F.doc(db,c,id)),
+  async all(c){const s=await F.getDocs(F.collection(db,c));return s.docs.map(x=>({id:x.id,...x.data()}))}}}
 
 // ---------- état
 let vac=[], obs=[], lstate={}, acts=[], membres=[], cfg={}, pending=false;
@@ -266,19 +270,28 @@ function startGps(){if(watchId!=null)return true;if(!navigator.geolocation){bann
   e=>{if(e.code===1){banner(gpsErr(e),8000);stopGps()}else if(!fix)banner(gpsErr(e),5000)},{enableHighAccuracy:true,maximumAge:2000});
  locBtn();return true}
 function stopGps(){unsharePos();if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;follow=false;fix=null;gMe.clearLayers();$("#gpsinfo").classList.remove("on");locBtn()}
+// ---------- sauvegarde
+async function backup(withPhotos){const C=["secteurs","couche","obs","lignes","heures","activite","membres","config","capteurs"].concat(withPhotos?["photos"]:[]);
+ const out={app:"erablieres-terrain",version:1,at:new Date().toISOString(),par:me.email,saison:CUR,collections:{}};
+ for(const c of C){try{out.collections[c]=await store.all(c)}catch(e){out.collections[c]={erreur:e.code||e.message}}}
+ download(`sauvegarde-erablieres-${out.at.slice(0,10)}${withPhotos?"-photos":""}.json`,JSON.stringify(out),"application/json");
+ if(store.kind==="fire"&&isEd())store.set("config","sauvegarde",{at:out.at,par:me.email,saison:CUR,photos:!!withPhotos});return out}
 // ---------- positions de l'équipe
 const SHARE_K="erab_share", PEERS_K="erab_peers";
-const shareOn=()=>ls.get(SHARE_K,true), peersOn=()=>ls.get(PEERS_K,true);
+const shareOn=()=>ls.get(SHARE_K,null), peersOn=()=>ls.get(PEERS_K,true);
+function askShare(){if(document.getElementById("shareAsk"))return;const d=document.createElement("div");d.id="shareAsk";
+ d.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:3000;background:#fff;color:#1d2a22;border-radius:14px;padding:14px;box-shadow:0 6px 24px #0005;font:15px/1.35 system-ui,sans-serif;max-width:520px;margin:0 auto";
+ d.innerHTML=`<b>Partager votre position avec l'équipe?</b><p style="margin:6px 0 10px">Tant que le GPS de l'app est allumé, les autres membres voient où vous êtes sur la carte. Seule votre dernière position est gardée, et elle est effacée quand vous fermez le GPS ou l'app. Vous pouvez changer d'idée dans Réglages.</p><div style="display:flex;gap:8px"><button class="btn pri" data-a="1">Partager</button><button class="btn" data-a="0">Non merci</button></div>`;
+ d.querySelectorAll("button").forEach(b=>b.onclick=()=>{const ok=b.dataset.a==="1";ls.set(SHARE_K,ok);d.remove();if(ok)sharePos(true);if(tab==="reglages")render()});document.body.appendChild(d)}
 let peers=[], lastPub=null;
 const gPeers=L.layerGroup().addTo(map);
 document.head.insertAdjacentHTML("beforeend",`<style>.peer{width:28px;height:28px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 1px 4px #0007;color:#fff;font:700 13px/22px system-ui,sans-serif;text-align:center}.peer.old{opacity:.5;filter:grayscale(.6)}.peerlbl{font-weight:600;padding:1px 6px}</style>`);
 const agoTxt=iso=>{const m=Math.max(0,Math.round((Date.now()-new Date(iso))/60000));return m<1?"à l'instant":m<60?`il y a ${m} min`:`il y a ${Math.floor(m/60)} h${m%60?" "+String(m%60).padStart(2,"0"):""}`};
-function sharePos(force){if(!fix||!store||store.kind!=="fire"||!me.email||!shareOn())return;const now=Date.now();
+function sharePos(force){if(!fix||!store||store.kind!=="fire"||!me.email)return;const ok=shareOn();if(ok===null){askShare();return}if(!ok)return;const now=Date.now();
  if(!force&&lastPub){const dx=(fix.lng-lastPub.lng)*78000,dy=(fix.lat-lastPub.lat)*111000,dm=Math.hypot(dx,dy);if(now-lastPub.t<5000||(now-lastPub.t<20000&&dm<15))return}
- if(!ls.get("erab_share_vu",false)){ls.set("erab_share_vu",true);banner("Votre position est visible par l'équipe tant que le GPS est allumé (Réglages pour arrêter).",7000)}
  lastPub={lat:fix.lat,lng:fix.lng,t:now};
  store.hardSet("positions",me.email,{nom:me.nom,lat:+fix.lat.toFixed(6),lng:+fix.lng.toFixed(6),acc:Math.round(fix.acc||0),sect:curSect,actif:true,at:new Date().toISOString()}).catch(e=>console.warn("position",e.code||e))}
-function unsharePos(){if(!lastPub||!store||store.kind!=="fire"||!me.email)return;lastPub=null;store.hardSet("positions",me.email,{nom:me.nom,actif:false,at:new Date().toISOString()}).catch(()=>{})}
+function unsharePos(){if(!lastPub||!store||store.kind!=="fire"||!me.email)return;lastPub=null;store.hardDel("positions",me.email).catch(()=>{})}
 addEventListener("pagehide",unsharePos);
 function drawPeers(){gPeers.clearLayers();if(!peersOn())return;const now=Date.now();
  peers.forEach(p=>{if(p.id===me.email||p.lat==null||p.actif===false)return;const age=(now-new Date(p.at))/60000;if(!(age<240))return;
@@ -303,7 +316,7 @@ function exifGPS(buf){try{const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)r
  const g={};const gn=u16(gps);for(let i=0;i<gn;i++){const e=gps+2+i*12,tag=u16(e),off=t+u32(e+8);if(tag===1||tag===3)g[tag]=String.fromCharCode(v.getUint8(e+8));if(tag===2||tag===4){g[tag]=[0,1,2].map(j=>u32(off+j*8)/u32(off+j*8+4))}}
  if(!g[2]||!g[4])return null;const dd=a=>a[0]+a[1]/60+a[2]/3600;let lat=dd(g[2]),lng=dd(g[4]);if(g[1]==="S")lat=-lat;if(g[3]==="W")lng=-lng;return isFinite(lat)&&isFinite(lng)&&(lat||lng)?{lat,lng}:null}
  if((m&0xFF00)!==0xFF00)return null;o+=2+v.getUint16(o+2)}}catch(e){}return null}
-async function shrink(file){const url=URL.createObjectURL(file);try{const img=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=url});let M=1280,q=.72,out="";for(let k=0;k<6;k++){const s=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q);if(out.length<650000)break;if(q>.5)q-=.1;else M=Math.round(M*.8)}return out}finally{URL.revokeObjectURL(url)}}
+async function shrink(file){const url=URL.createObjectURL(file);try{const img=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=url});let M=1280,q=.72,out="";for(let k=0;k<6;k++){const s=Math.min(1,M/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q);if(out.length<300000)break;if(q>.5)q-=.1;else M=Math.round(M*.8)}return out}finally{URL.revokeObjectURL(url)}}
 const photoCache={};
 const photoWait={};
 // Écoute le document photo jusqu'à ce qu'il existe : marche hors ligne (cache), reprend au retour du réseau,
@@ -337,12 +350,14 @@ function startData(){
  store.sub("secteurs",(list,m)=>{if(list.length)sectors=list.sort((a,b)=>(a.ord??0)-(b.ord??0));else if(!m.fromCache&&isEd())store.set("secteurs",DEF,{nom:"Montagne Noire",ord:0});if(!sectors.find(x=>x.id===curSect))curSect=sectors[0].id;sectUI();try{drawBase()}catch(e){}});
  store.sub("activite",(list,m)=>{const ids=new Set(acts.map(a=>a.id));const fresh=actsReady?list.filter(a=>!ids.has(a.id)&&a.by!==me.uid):[];acts=list;actsReady=true;bell();if(tab==="activite")render();if(fresh.length)banner((fresh[0].byName?fresh[0].byName+" : ":"")+fresh[0].text,6000)},{order:"at",lim:80});
  store.sub("heures",list=>{heures=list;if(tab==="heures")render();dRefresh()});
- store.sub("config",list=>{cfg=Object.fromEntries(list.map(d=>[d.id,d]));flushNtfy();if(tab==="reglages")render()});
+ store.sub("config",(list,m)=>{cfg=Object.fromEntries(list.map(d=>[d.id,d]));flushNtfy();if(tab==="reglages")render();
+  if(isEd()&&store.kind==="fire"&&m&&!m.fromCache&&!(cfg.sauvegarde&&cfg.sauvegarde.saison>=CUR)&&ls.get("erab_bak_rappel","")!==new Date().toDateString()){ls.set("erab_bak_rappel",new Date().toDateString());setTimeout(()=>banner("Nouvelle saison : téléchargez une sauvegarde des données (Réglages › Sauvegarde).",8000),4000)}});
  store.sub("capteurs",l=>{vac=l;drawVac();if(tab==="vide")render();dRefresh()});
  store.sub("membres",list=>{membres=list;const mm=list.find(x=>x.id===me.email);
   if(mm&&store.kind==="fire"){const r=mm.role==="admin"?"admin":"membre";if(r!==role){ls.set("erab_member",mm);banner(r==="admin"?"Vous êtes maintenant administrateur.":"Vous êtes maintenant membre.",3000);setTimeout(()=>location.reload(),1800);return}}
   if(tab==="reglages")render();dRefresh();drawPeers()});
- if(store.kind==="fire")store.sub("positions",l=>{peers=l;drawPeers();dRefresh()});
+ if(store.kind==="fire")store.sub("positions",(l,m)=>{peers=l;drawPeers();dRefresh();
+  if(isEd()&&!m.fromCache)l.filter(p=>p.id!==me.email&&!(Date.now()-new Date(p.at)<43200000)).forEach(p=>store.hardDel("positions",p.id).catch(()=>{}))});
  sectUI();syncState();}
 
 // ---------- vues du menu
@@ -404,9 +419,9 @@ function vReg(){const a=cfg.alertes||{};
  <div class="pos">${esc(me.nom)}${me.email?` · ${esc(me.email)}`:""} · ${isEd()?"administrateur":"membre"}${store.kind==="local"?"<br><span class=meta>Mode essai : les données restent sur cet appareil. Branchez Firebase pour partager avec l'équipe.</span>":""}</div>
  ${store.kind==="fire"?`<div class="row" style="margin-top:8px"><button class="btn" id="bOut">Se déconnecter</button></div>
  <label class="f">Position sur le terrain</label>
- <label class="small" style="display:flex;gap:10px;align-items:center;min-height:40px"><input type="checkbox" id="shareTg" style="width:22px;height:22px" ${shareOn()?"checked":""}> Partager ma position avec l'équipe</label>
+ <label class="small" style="display:flex;gap:10px;align-items:center;min-height:40px"><input type="checkbox" id="shareTg" style="width:22px;height:22px" ${shareOn()===true?"checked":""}> Partager ma position avec l'équipe</label>
  <label class="small" style="display:flex;gap:10px;align-items:center;min-height:40px"><input type="checkbox" id="peersTg" style="width:22px;height:22px" ${peersOn()?"checked":""}> Voir la position de l'équipe sur la carte</label>
- <p class="small" style="margin:0">Votre position est envoyée seulement quand le GPS de l'app est allumé (bouton de localisation), environ toutes les 20 secondes. Elle n'est plus envoyée quand vous fermez le GPS ou l'app.</p>`:""}
+ <p class="small" style="margin:0">Votre position est envoyée seulement quand le GPS de l'app est allumé (bouton de localisation), environ toutes les 20 secondes. Seule la dernière position est gardée, et elle est effacée quand vous fermez le GPS ou l'app (et après 12 h au plus tard).</p>`:""}
  <label class="f">Carte hors ligne</label>
  <p class="small" style="margin:0 0 8px">Les tuiles déjà vues restent en mémoire. Avant d'aller dans un secteur sans réseau, préparez le fond satellite de toute l'érablière (environ 600 tuiles, 15 à 25 Mo).</p>
  <div class="row"><button class="btn" id="bOff">Préparer la carte hors ligne</button></div><div class="small" id="offMsg"></div>
@@ -417,6 +432,9 @@ function vReg(){const a=cfg.alertes||{};
  <div class="row"><input type="text" id="ntTopic" value="${esc(a.topic||"")}" placeholder="Sujet secret" style="flex:1"><button class="btn" id="ntGen">Générer</button></div>
  <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="ntSkip" ${a.skipUid===me.uid?"checked":""} style="width:22px;height:22px"> Ne pas m'alerter pour mes propres actions</label>
  <div class="row" style="margin-top:8px"><button class="btn pri" id="ntSave">Enregistrer</button><button class="btn" id="ntTest">Envoyer un test</button></div><div class="small" id="ntMsg"></div>
+ <label class="f">Sauvegarde</label>
+ <p class="small" style="margin:0 0 8px">Télécharge toutes les données de l'app (carte, signalements, lignes, heures, activité, équipe) dans un fichier à garder sur ton ordinateur ou dans Drive. Rien n'est effacé au changement de saison, mais une copie protège contre une erreur. ${cfg.sauvegarde?`Dernière sauvegarde : ${esc(new Date(cfg.sauvegarde.at).toLocaleDateString("fr-CA"))} (${esc(cfg.sauvegarde.par||"")}).`:"Aucune sauvegarde encore."}</p>
+ <div class="row"><button class="btn" id="bBak">Sauvegarde (sans photos)</button><button class="btn" id="bBakP">Avec les photos</button></div><div class="small" id="bakMsg"></div>
  <label class="f">Équipe</label>
  ${membres.map(m=>`<div class="item" style="cursor:default;align-items:center"><div style="flex:1">${esc(m.nom||m.id)}<div class="meta">${esc(m.id)} · ${m.role==="admin"?"administrateur":"membre"}</div></div>${m.id!==me.email?`<button class="chip" data-role="${esc(m.id)}" data-to="${m.role==="admin"?"membre":"admin"}">${m.role==="admin"?"Mettre membre":"Mettre admin"}</button><button class="chip" data-rm="${esc(m.id)}">Retirer</button>`:""}</div>`).join("")}
  <div class="row" style="margin-top:10px"><input type="email" id="mEmail" placeholder="courriel@exemple.com" style="flex:2"><select id="mRole" style="flex:1"><option value="membre">Membre</option><option value="admin">Admin</option></select></div>
@@ -453,6 +471,8 @@ function bindView(v){
  on("#bKml",()=>download(curSect+".kml",kml(),"application/vnd.google-earth.kml+xml"));
  on("#bGeo",()=>download(curSect+".geojson",geojson(),"application/geo+json"));
  on("#bOut",async()=>{try{await fbAuth.signOut(auth)}catch(e){}location.reload()});
+ const bak=async p=>{const m=$("#bakMsg");m.textContent="Préparation de la sauvegarde…";try{const o=await backup(p);m.textContent=`Fichier téléchargé : ${Object.values(o.collections).reduce((s,a)=>s+(Array.isArray(a)?a.length:0),0)} éléments.`}catch(e){m.textContent="Échec : "+(e.code||e.message)}};
+ on("#bBak",()=>bak(false));on("#bBakP",()=>bak(true));
  on("#bOff",async()=>{const urls=tileList(13,18),msg=$("#offMsg");let ok=0,bad=0;$("#bOff").disabled=true;
   for(let i=0;i<urls.length;i+=6){await Promise.all(urls.slice(i,i+6).map(u=>fetch(u,{mode:"no-cors"}).then(()=>ok++,()=>bad++)));msg.textContent=`${ok} / ${urls.length} tuiles…`}
   let est="";try{const e=await navigator.storage.estimate();est=` · ${Math.round(e.usage/1048576)} Mo utilisés sur l'appareil`}catch(e){}
@@ -857,9 +877,10 @@ function verifyGate(u){showGate(`<h2>Vérifiez votre courriel</h2><p>Un lien a �
  $("#gRe").onclick=async()=>{try{await fbAuth.sendEmailVerification(u);$("#gErr").textContent="Renvoyé."}catch(e){$("#gErr").textContent=e.message}};
  $("#gOut").onclick=()=>fbAuth.signOut(auth)}
 let entered=false;
+const OWNER="louissioul1@gmail.com";
 async function enter(u){if(entered)return;const email=u.email.toLowerCase();me={uid:u.uid,email,nom:u.displayName||email.split("@")[0]};
  let m=null;try{m=await store.get("membres",email)}catch(e){if(e.code==="unavailable"){m=ls.get("erab_member",null)}}
- if(!m){try{await store.hardSet("membres",email,{role:"admin",nom:me.nom,at:new Date().toISOString()});m={role:"admin"}}catch(e){}}
+ if(!m&&email===OWNER){try{await store.hardSet("membres",email,{role:"admin",nom:me.nom,at:new Date().toISOString()});m={role:"admin"}}catch(e){}}
  if(!m){showGate(`<h2>Accès en attente</h2><p>Votre compte <b>${esc(email)}</b> n'est pas encore dans l'équipe. Demandez à l'administrateur de vous ajouter (Menu › Réglages › Équipe), puis touchez Réessayer.</p><div class="row"><button class="btn pri" id="gRetry">Réessayer</button><button class="btn" id="gOut">Changer de compte</button></div>`);
   $("#gRetry").onclick=()=>enter(u);$("#gOut").onclick=()=>fbAuth.signOut(auth);return}
  ls.set("erab_member",m);role=m.role==="admin"?"admin":"membre";if(m.nom)me.nom=m.nom;entered=true;hideGate();startData()}
