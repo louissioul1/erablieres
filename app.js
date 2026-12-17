@@ -82,7 +82,7 @@ const baseLayer = BASE.features.map((f,i)=>{const g=f.geometry,p=f.properties,zo
  const kind=g.type==="Point"?"point":g.type==="LineString"?"ligne":zone?"zone":"station";
  const c=g.type==="Point"?[g.coordinates]:g.type==="LineString"?g.coordinates:g.coordinates[0];
  const d=p.desc;return {id:"f"+i,kind,name:p.name,desc:d,color:kmlCol(p.color),c:enc(c),ha:+(d.match(/([\d.]+)\s*ha/)||[])[1]||0,pot:+(d.match(/potentiel\s*(\d+)/)||[])[1]||0,ord:i,sect:DEF}});
-let sectors=[{id:DEF,nom:"Montagne Noire",ord:0}], curSect=ls.get("erab_sect",DEF), allLayer=baseLayer, obsAll=[];
+let sectors=[{id:DEF,nom:"Montagne Noire",ord:0}], curSect=new URLSearchParams(location.search).get("s")||ls.get("erab_sect",DEF), allLayer=baseLayer, obsAll=[];
 const sectOf=x=>x.sect||DEF;
 const sectName=id=>(sectors.find(x=>x.id===id)||{}).nom||id;
 let layer = baseLayer, layerIsDb = false, lines=[], zones=[], pts=[], stations=[];
@@ -334,25 +334,38 @@ function setSync(state,txt){$("#dot").className="dot "+state;$("#synctxt").textC
 function syncState(){if(!store)return;if(store.kind==="local")return setSync("warn","Mode essai (local)");if(!navigator.onLine)return setSync("warn","Hors ligne · enregistré sur l'appareil");setSync(pending?"warn":"ok",pending?"Envoi…":"Synchronisé")}
 addEventListener("online",()=>{syncState();flushNtfy()});addEventListener("offline",syncState);
 function renderAll(){drawBase();drawObs();render();bell()}
-async function logAct(kind,text,extra){try{await store.set("activite",nid("a"),{kind,text,sect:curSect,by:me.uid,byName:me.nom,at:new Date().toISOString(),season:CUR,...(extra||{})})}catch(e){}notify(text)}
-function notify(text){const a=cfg.alertes;if(!a||!a.topic||store.kind==="local")return;if(a.skipUid&&a.skipUid===me.uid)return;const q=ls.get("erab_ntfyq",[]);q.push((sectors.length>1?"["+sectName(curSect)+"] ":"")+me.nom+" : "+text);ls.set("erab_ntfyq",q.slice(-50));flushNtfy()}
+async function logAct(kind,text,extra){try{await store.set("activite",nid("a"),{kind,text,sect:curSect,by:me.uid,byName:me.nom,at:new Date().toISOString(),season:CUR,...(extra||{})})}catch(e){}notify(text,kind)}
+const asciiH=x=>String(x).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\x20-\x7e]/g,"");
+function notify(text,kind){const a=cfg.alertes;if(!a||!a.topic||store.kind==="local")return;if(a.skipUid&&a.skipUid===me.uid)return;const q=ls.get("erab_ntfyq",[]);const b=(sectors.length>1?"["+sectName(curSect)+"] ":"")+me.nom+" : "+text;q.push(kind==="signalement"?{b,t:"Nouveau signalement - "+asciiH(sectName(curSect)),p:"4",c:location.origin+location.pathname+"?s="+encodeURIComponent(curSect)}:b);ls.set("erab_ntfyq",q.slice(-50));flushNtfy()}
 let flushing=false;
 async function flushNtfy(){const a=cfg.alertes;if(flushing||!a||!a.topic)return;flushing=true;let q=ls.get("erab_ntfyq",[]);
- while(q.length){try{const it=typeof q[0]==="string"?{b:q[0]}:q[0];const r=await fetch("https://ntfy.sh/"+encodeURIComponent(a.topic),{method:"POST",body:it.b,headers:{Title:it.t||"Erablieres",Tags:it.u?"rotating_light":"maple_leaf",Priority:it.u?"5":"3"}});if(!r.ok)break;q.shift();ls.set("erab_ntfyq",q)}catch(e){break}}flushing=false}
+ while(q.length){try{const it=typeof q[0]==="string"?{b:q[0]}:q[0];const r=await fetch("https://ntfy.sh/"+encodeURIComponent(a.topic),{method:"POST",body:it.b,headers:{Title:it.t||"Erablieres",Tags:it.u?"rotating_light":"maple_leaf",Priority:it.u?"5":it.p||"3",...(it.c?{Click:it.c}:{})}});if(!r.ok)break;q.shift();ls.set("erab_ntfyq",q)}catch(e){break}}flushing=false}
 function bell(){const n=acts.filter(a=>a.by!==me.uid&&a.at>lastSeen).length;const b=$("#bellN");b.textContent=n>9?"9+":n;b.style.display=n?"grid":"none"}
 const lineLabel=id=>(lines.find(l=>l.id===id)||{}).label||"";
 const actText=o=>(TYPES[o.type]||TYPES.autre).l+(isWork(o)?" · "+stLabel(o).toLowerCase():" signalé")+(o.line?" · "+lineLabel(o.line):"")+(o.note?" — « "+o.note.slice(0,80)+" »":"");
 async function seedBase(){if(layerIsDb)return;for(const f of baseLayer){const {id,...d}=f;await store.set("couche",id,d)}layerIsDb=true}
+// résumé pour le widget iPhone : totaux par secteur et derniers événements (type, secteur, heure). Aucun nom de personne, note, photo ni position
+let obsFresh=false, sectFresh=false, vacFresh=false, resumeT=null, resumeSig="";
+function resumeJson(){const ids=new Set(sectors.map(x=>x.id)),mine=obsAll.filter(o=>o.type!=="repere"&&ids.has(sectOf(o))),op=mine.filter(o=>!isDone(o)&&sOf(o)<=CUR),ev=[];
+ mine.forEach(o=>{const y=TYPES[o.type]?o.type:"autre",i=sectOf(o),add=(x,a)=>{if(a)ev.push({x,y,i,a:String(a)})};
+  if(isWork(o)){const l=(o.suivi||[]).slice(-1)[0];add({a_reprendre:"p",termine:"t"}[o.status]||"c",(l&&l.at)||o.at)}
+  else{add("n",o.at);if(o.status==="regle")add("r",o.doneAt)}});
+ ev.sort((a,b)=>b.a.localeCompare(a.a)||(a.x+a.y+a.i).localeCompare(b.x+b.y+b.i));
+ const one=new Set(),e=ev.filter((v,n)=>{const first=!one.has(v.i);one.add(v.i);return n<8||first});
+ return JSON.stringify({s:sectors.map(x=>{const l=op.filter(o=>sectOf(o)===x.id);return {i:x.id,n:x.nom,b:l.filter(o=>!isWork(o)).length,t:l.filter(isWork).length,u:l.filter(o=>prOf(o)==="urgent").length,v:vac.filter(v=>sectOf(v)===x.id&&v.etat==="alarme"&&(v.type||"vide")==="vide").length}}),e})}
+function pubResume(){if(store.kind!=="fire"||!obsFresh||!sectFresh||!vacFresh)return;clearTimeout(resumeT);
+ resumeT=setTimeout(async()=>{const json=resumeJson();if(json===resumeSig)return;try{const d=await store.get("resume","widget");if(!d||d.json!==json)await store.hardSet("resume","widget",{at:new Date().toISOString(),json});resumeSig=json}catch(e){console.warn("resume",e.code||e)}},1500)}
 function startData(){
- store.sub("obs",(list,m)=>{obsAll=list.sort((a,b)=>String(b.at).localeCompare(String(a.at)));obs=obsAll.filter(o=>sectOf(o)===curSect);pending=!!m.hasPendingWrites;syncState();drawObs();render();dRefresh()});
+ if(/[?&]s=/.test(location.search)){ls.set("erab_sect",curSect);history.replaceState(null,"",location.pathname)}
+ store.sub("obs",(list,m)=>{obsAll=list.sort((a,b)=>String(b.at).localeCompare(String(a.at)));obs=obsAll.filter(o=>sectOf(o)===curSect);pending=!!m.hasPendingWrites;syncState();drawObs();render();dRefresh();obsFresh=!m.fromCache&&!m.hasPendingWrites;pubResume()});
  store.sub("lignes",list=>{lstate={};list.forEach(d=>lstate[d.id]=d);drawBase();render();dRefresh()});
  store.sub("couche",(list,m)=>{if(!list.length){if(m.fromCache)return;allLayer=baseLayer;layerIsDb=false;if(isEd())seedBase()}else{allLayer=list.filter(okF);layerIsDb=true}derive();drawBase();drawObs();render();dRefresh()});
- store.sub("secteurs",(list,m)=>{if(list.length)sectors=list.sort((a,b)=>(a.ord??0)-(b.ord??0));else if(!m.fromCache&&isEd())store.set("secteurs",DEF,{nom:"Montagne Noire",ord:0});if(!sectors.find(x=>x.id===curSect))curSect=sectors[0].id;sectUI();try{drawBase()}catch(e){}});
+ store.sub("secteurs",(list,m)=>{if(list.length)sectors=list.sort((a,b)=>(a.ord??0)-(b.ord??0));else if(!m.fromCache&&isEd())store.set("secteurs",DEF,{nom:"Montagne Noire",ord:0});if(!sectors.find(x=>x.id===curSect))curSect=sectors[0].id;sectUI();try{drawBase()}catch(e){}sectFresh=!m.fromCache&&list.length>0;pubResume()});
  store.sub("activite",(list,m)=>{const ids=new Set(acts.map(a=>a.id));const fresh=actsReady?list.filter(a=>!ids.has(a.id)&&a.by!==me.uid):[];acts=list;actsReady=true;bell();if(tab==="activite")render();if(fresh.length)banner((fresh[0].byName?fresh[0].byName+" : ":"")+fresh[0].text,6000)},{order:"at",lim:80});
  store.sub("heures",list=>{heures=list;if(tab==="heures")render();dRefresh()});
  store.sub("config",(list,m)=>{cfg=Object.fromEntries(list.map(d=>[d.id,d]));flushNtfy();if(tab==="reglages")render();
   if(isEd()&&store.kind==="fire"&&m&&!m.fromCache&&!(cfg.sauvegarde&&cfg.sauvegarde.saison>=CUR)&&ls.get("erab_bak_rappel","")!==new Date().toDateString()){ls.set("erab_bak_rappel",new Date().toDateString());setTimeout(()=>banner("Nouvelle saison : téléchargez une sauvegarde des données (Réglages › Sauvegarde).",8000),4000)}});
- store.sub("capteurs",l=>{vac=l;drawVac();if(tab==="vide")render();dRefresh()});
+ store.sub("capteurs",(l,m)=>{vac=l;drawVac();if(tab==="vide")render();dRefresh();vacFresh=!m.fromCache;pubResume()});
  store.sub("membres",list=>{membres=list;const mm=list.find(x=>x.id===me.email);
   if(mm&&store.kind==="fire"){const r=mm.role==="admin"?"admin":"membre";if(r!==role){ls.set("erab_member",mm);banner(r==="admin"?"Vous êtes maintenant administrateur.":"Vous êtes maintenant membre.",3000);setTimeout(()=>location.reload(),1800);return}}
   if(tab==="reglages")render();dRefresh();drawPeers()});
