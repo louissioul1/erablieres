@@ -490,34 +490,29 @@ function oReco(eff,apres){if(eff>85)return {k:"rincage"};
  if(apres==="choc")return {k:"alcalin",n:eff<50?"Encore sous 50 % après toute la séquence : prévoir le remplacement de la membrane.":"Finir par un alcalin, puis reprendre le PEP. Si ça ne remonte pas, faire vérifier la membrane."};
  return {k:"alcalin",n:eff<75?"Commencer par l'alcalin. Si l'efficacité reste sous 75 % après, passer à l'acide.":""}}
 const oCol=e=>e==null?"#7d8a82":e>85?"#2fa85f":e>=75?"#e08a00":"#d01f1f";
-const O_UN={gpm:"GPM",gph:"gal/h",lmin:"L/min",chrono:"Chrono"}, O_GAL=3.78541;
 const O_ETAPES=["Rincer au filtrat jusqu'à ce qu'il ne reste ni sucre ni savon.","Remplir le bassin avec du filtrat propre, sans chlore.","Mettre les sorties filtrat et concentré dans ce même bassin (boucle fermée).","Régler la pression de test, toujours la même.","Laisser tourner 5 à 10 minutes à pression fixe.","Lire le débit de filtrat et sa température au même moment."];
-const osmNew=()=>({gpm:"",vol:"",sec:"",temp:"",psi:"",apres:"aucun",produit:"",note:"",ref:false});
-let osm=osmNew(), osmPrep={fait:{},t0:0}, osmU={un:"gpm",vu:"gal",tu:"C",sec:"",...ls.get("gest_osmu",{})}, osmSect=ls.get("gest_osm",null);
-const oSite=()=>sect!=="*"?sect:sectors.find(s=>s.id===osmSect)?osmSect:sectors[0].id;
-const oList=s=>osmose.filter(o=>sectOf(o)===s&&(o.section||"")===osmU.sec).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+const osmNew=()=>({gpm:"",temp:"",psi:"",apres:"aucun",produit:"",note:"",ref:false});
+let osm=osmNew(), osmPrep={fait:{},t0:0}, osmU={tu:"C",sec:"",...ls.get("gest_osmu",{})};
+const oList=()=>osmose.filter(o=>(o.section||"")===osmU.sec).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
 // Référence : meilleur PEP, à la même pression, depuis la dernière mesure « membrane propre »
-function oRef(s){const l=oList(s),i=l.findIndex(o=>o.ref);if(i<0)return null;const psi=l[i].psi;return {psi,pep:Math.max(...l.slice(0,i+1).filter(o=>o.psi===psi).map(o=>+o.pep||0))}}
-const oPsi=()=>osm.psi!==""?osm.psi:String(oRef(oSite())?.psi??"");
+function oRef(){const l=oList(),i=l.findIndex(o=>o.ref);if(i<0)return null;const psi=l[i].psi;return {psi,pep:Math.max(...l.slice(0,i+1).filter(o=>o.psi===psi).map(o=>+o.pep||0))}}
+const oPsi=()=>osm.psi!==""?osm.psi:String(oRef()?.psi??"");
 const oNum=x=>{x=String(x).trim().replace(",",".");return x===""?NaN:+x};
-function oCalc(){const v=oNum(osm.gpm),vol=oNum(osm.vol),sec=oNum(osm.sec),psi=oNum(oPsi());let t=oNum(osm.temp);
- const g=osmU.un==="chrono"?(vol>0&&sec>0?(osmU.vu==="L"?vol/O_GAL:vol)/sec*60:NaN):osmU.un==="gph"?v/60:osmU.un==="lmin"?v/O_GAL:v;
+function oCalc(){const g=oNum(osm.gpm),psi=oNum(oPsi());let t=oNum(osm.temp);
  if(osmU.tu==="F")t=(t-32)*5/9;
- if(!(g>0)||isNaN(t))return {msg:"Entrez le débit et la température."};
+ if(!(g>0)||isNaN(t))return {msg:"Entrez le débit du filtrat et la température."};
  if(!(psi>0))return {msg:"Entrez la pression du test."};
  if(t<0||t>25)return {msg:"La table de correction couvre de 0 à 25 °C (32 à 77 °F)."};
- const f=oFact(t),pep=g*f,R=oRef(oSite()),autre=!!R&&!osm.ref&&R.psi!==psi;return {g,t,f,pep,psi,autre,ref:R&&R.pep,refPsi:R&&R.psi,eff:osm.ref?100:R&&!autre?pep/R.pep*100:null}}
+ const f=oFact(t),pep=g*f,R=oRef(),autre=!!R&&!osm.ref&&R.psi!==psi;return {g,t,f,pep,psi,autre,ref:R&&R.pep,refPsi:R&&R.psi,eff:osm.ref?100:R&&!autre?pep/R.pep*100:null}}
 function oResult(){const c=oCalc();if(c.msg)return `<div class="empty">${c.msg}</div>`;
  const r=c.eff==null?null:oReco(c.eff,osm.apres),w=r&&O_LAV[r.k];
  return `<div class="kpis" style="margin:14px 0 10px;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div class="kpi"><b>${nf(c.pep,2)}</b><span>PEP (${nf(c.g,2)} GPM × ${nf(c.f,3)})</span></div><div class="kpi"><b>${osm.ref?nf(c.pep,2):c.ref?nf(c.ref,2):"—"}</b><span>PEP de référence</span></div><div class="kpi"><b style="color:${oCol(c.eff)};white-space:nowrap;font-size:24px">${c.eff==null?"—":nf(c.eff,1)+"\u00a0%"}</b><span>Efficacité</span></div></div>
  ${osm.ref?`<p class="small">Cette mesure devient la nouvelle référence (100 %).</p>`:c.autre?`<p class="err"><b>Pression différente de la référence (${nf(c.refPsi)} psi).</b> Les PEP ne se comparent pas : refaites le test à ${nf(c.refPsi)} psi, ou prenez une nouvelle référence avec la membrane propre.</p>`:!w?`<p class="small"><b>Pas encore de référence.</b> Faites une première mesure avec la membrane propre et cochez la case.</p>`:`<div class="card" style="border:2px solid ${oCol(c.eff)};margin:0"><h2 style="margin-bottom:4px">${w.t}</h2><b>${w.p}</b><p style="margin:6px 0 0">${w.d}</p>${r.n?`<p style="margin:8px 0 0"><b>${r.n}</b></p>`:""}</div>${c.eff>115?`<p class="err">Efficacité très haute : vérifiez le débit et la température avant d'enregistrer, le meilleur PEP devient la référence.</p>`:""}`}`}
-function vOsmose(){const s=oSite(),l=oList(s).filter(o=>o.season===season);
- return `${deniedNote(["osmose"])}<div class="card"><h2>${ico("drop",22)} Osmose · ${esc(sectName(s))}</h2>
- ${sect==="*"?`<label class="f" for="oS">Érablière</label><select id="oS">${sectors.map(x=>`<option value="${esc(x.id)}" ${x.id===s?"selected":""}>${esc(x.nom)}</option>`).join("")}</select>`:""}
+function vOsmose(){const l=oList().filter(o=>o.season===season);
+ return `${deniedNote(["osmose"])}<div class="card"><h2>${ico("drop",22)} Osmose</h2>
  <details style="margin-top:14px" ${osmPrep.open?"open":""} id="oDet"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Préparer le test (6 étapes) ▾</summary>${O_ETAPES.map((x,i)=>`<label style="display:flex;gap:10px;padding:8px 0;cursor:pointer"><input type="checkbox" id="oE${i}" data-oe="${i}" ${osmPrep.fait[i]?"checked":""} style="width:22px;height:22px;flex:none"><span>${x}</span></label>${i===4?`<div class="row" style="padding:0 0 8px 32px"><button class="btn sm" id="oTm">${osmPrep.t0?"Recommencer":"Démarrer le minuteur"}</button><b id="oTv"></b></div>`:""}`).join("")}<p class="small">Avec une pompe booster entre deux étages, mesurez chaque section séparément, à la même pression.</p></details>
  <label class="f">Section de membranes</label>${chips("ose",[["","Toute l'osmose"],["1","Section 1"],["2","Section 2"],["3","Section 3"]],osmU.sec)}
- <label class="f">Débit de filtrat</label>${chips("ou",Object.entries(O_UN),osmU.un)}
- ${osmU.un==="chrono"?`<div class="grid2"><div><label class="f" for="oV">Volume recueilli</label><input type="text" id="oV" inputmode="decimal" autocomplete="off" value="${esc(osm.vol)}" style="font-size:24px"></div><div><label class="f" for="oC">Temps (secondes)</label><input type="text" id="oC" inputmode="decimal" autocomplete="off" value="${esc(osm.sec)}" style="font-size:24px"></div></div><div style="margin-top:8px">${chips("ov",[["gal","Gallons US"],["L","Litres"]],osmU.vu)}</div>`:`<label class="f" for="oG">Débit (${O_UN[osmU.un]}${osmU.un==="lmin"?"":", gallons US"})</label><input type="text" id="oG" inputmode="decimal" autocomplete="off" value="${esc(osm.gpm)}" style="font-size:24px">`}
+ <label class="f" for="oG">Débit du filtrat (GPM)</label><input type="text" id="oG" inputmode="decimal" autocomplete="off" value="${esc(osm.gpm)}" style="font-size:24px">
  <div class="grid2"><div><label class="f" for="oT">Température (°${osmU.tu})</label><input type="text" id="oT" inputmode="decimal" autocomplete="off" value="${esc(osm.temp)}" style="font-size:24px"></div><div><label class="f" for="oPs">Pression du test (psi)</label><input type="text" id="oPs" inputmode="decimal" autocomplete="off" value="${esc(oPsi())}" style="font-size:24px"></div></div>
  <div style="margin-top:8px">${chips("ot",[["C","°C"],["F","°F"]],osmU.tu)}</div>
  <label class="f">Mesure prise après</label>${chips("oa",Object.entries(O_APRES),osm.apres)}
@@ -537,16 +532,15 @@ function startPoste(){document.body.classList.add("poste");tab="osmose";garderAl
 function bPoste(v){const card=v.querySelector("#oRes").closest(".card"),as=document.createElement("aside");as.className="card";card.after(as);
  const kp=document.createElement("div");kp.className="kp";kp.innerHTML=["7","8","9","4","5","6","1","2","3",",","0","⌫"].map(k=>`<button class="btn" data-k="${k}" ${k==="⌫"?'aria-label="Effacer"':""}>${k}</button>`).join("")+`<button class="btn" data-k="suiv">Champ suivant</button>`;
  as.append(kp,v.querySelector("#oRes"),v.querySelector("#oOk"),v.querySelector("#oErr"));
- const F=["oG","oV","oC","oT","oPs"].map(i=>v.querySelector("#"+i)).filter(Boolean);
+ const F=["oG","oT","oPs"].map(i=>v.querySelector("#"+i)).filter(Boolean);
  const sel=i=>{kpF=i;F.forEach(f=>f.classList.toggle("act",f.id===i))};
  F.forEach(f=>{f.inputMode="none";f.onfocus=()=>sel(f.id)});sel(F.some(f=>f.id===kpF)?kpF:F[0].id);
  kp.querySelectorAll("button").forEach(b=>{b.onpointerdown=ev=>ev.preventDefault();b.onclick=()=>{const f=F.find(x=>x.id===kpF),k=b.dataset.k;
   if(k==="suiv")return sel(F[(F.indexOf(f)+1)%F.length].id);
   if(k===","&&/[.,]/.test(f.value))return;f.value=k==="⌫"?f.value.slice(0,-1):f.value+k;f.dispatchEvent(new Event("input"))}})}
 function bOsmose(v){bindSeason(v);const q=s=>v.querySelector(s),up=()=>{q("#oRes").innerHTML=oResult()};
- [["#oG","gpm"],["#oT","temp"],["#oV","vol"],["#oC","sec"],["#oPs","psi"],["#oN","note"],["#oP","produit"]].forEach(([s,k])=>{const e=q(s);if(e)e.oninput=()=>{osm[k]=e.value;up()}});
- const s=q("#oS");if(s)s.onchange=()=>{osmSect=s.value;ls.set("gest_osm",osmSect);render()};
- [["ou","un","gpm"],["ov","vu"],["ot","tu","temp"],["ose","sec","psi"]].forEach(([d,k,vide])=>v.querySelectorAll(`[data-${d}]`).forEach(b=>b.onclick=()=>{if(osmU[k]===b.dataset[d])return;osmU[k]=b.dataset[d];if(vide)osm[vide]="";ls.set("gest_osmu",osmU);render()}));
+ [["#oG","gpm"],["#oT","temp"],["#oPs","psi"],["#oN","note"],["#oP","produit"]].forEach(([s,k])=>{const e=q(s);if(e)e.oninput=()=>{osm[k]=e.value;up()}});
+ [["ot","tu","temp"],["ose","sec","psi"]].forEach(([d,k,vide])=>v.querySelectorAll(`[data-${d}]`).forEach(b=>b.onclick=()=>{if(osmU[k]===b.dataset[d])return;osmU[k]=b.dataset[d];if(vide)osm[vide]="";ls.set("gest_osmu",osmU);render()}));
  q("#oDet").ontoggle=e=>{osmPrep.open=e.target.open};
  v.querySelectorAll("[data-oe]").forEach(b=>b.onchange=()=>{osmPrep.fait[b.dataset.oe]=b.checked});
  const tick=()=>{const e=$("#oTv");if(!e||!osmPrep.t0)return;const x=Math.floor((Date.now()-osmPrep.t0)/1000);e.textContent=Math.floor(x/60)+":"+String(x%60).padStart(2,"0")+(x>=300?" · 5 minutes faites":"");e.style.color=x>=300?"#2fa85f":""};
@@ -554,11 +548,11 @@ function bOsmose(v){bindSeason(v);const q=s=>v.querySelector(s),up=()=>{q("#oRes
  q("#oR").onchange=e=>{osm.ref=e.target.checked;up()};
  v.querySelectorAll("[data-oa]").forEach(b=>b.onclick=()=>{osm.apres=b.dataset.oa;if(osm.apres==="aucun")osm.produit="";render()});
  q("#oOk").onclick=async()=>{const c=oCalc();if(c.msg){q("#oErr").textContent=c.msg;return}q("#oOk").disabled=true;const d=today(),r=x=>Math.round(x*1000)/1000;
-  const rec={date:d,at:new Date().toISOString(),season:seasonOf(d),sect:oSite(),section:osmU.sec,gpm:r(c.g),temp:r(c.t),psi:c.psi,facteur:r(c.f),pep:r(c.pep),pepRef:osm.ref?r(c.pep):c.ref,eff:c.eff==null?null:r(c.eff),apres:osm.apres,produit:osm.produit.trim(),ref:osm.ref,reco:c.eff==null?"":O_LAV[oReco(c.eff,osm.apres).k].t,note:osm.note.trim(),by:me.uid,byName:me.nom,src:"manuel"};
+  const rec={date:d,at:new Date().toISOString(),season:seasonOf(d),section:osmU.sec,gpm:r(c.g),temp:r(c.t),psi:c.psi,facteur:r(c.f),pep:r(c.pep),pepRef:osm.ref?r(c.pep):c.ref,eff:c.eff==null?null:r(c.eff),apres:osm.apres,produit:osm.produit.trim(),ref:osm.ref,reco:c.eff==null?"":O_LAV[oReco(c.eff,osm.apres).k].t,note:osm.note.trim(),by:me.uid,byName:me.nom,src:"manuel"};
   await store.set("osmose",nid("o"),rec);if(!denied.osmose){osm=osmNew();kpF="oG";osmPrep={fait:{},t0:0};season=CUR;toast("Mesure enregistrée")}render()};
  v.querySelectorAll("[data-odel]").forEach(b=>b.onclick=async()=>{if(!confirmBox("Supprimer cette mesure ?"))return;await store.del("osmose",b.dataset.odel);render()});
  if(POSTE)bPoste(v);
- q("#oCsv").onclick=()=>csv(`osmose-${season}.csv`,[["Date","Heure","Érablière","Section","GPM","Temp °C","Pression psi","Facteur","PEP","PEP référence","EFF %","Mesure après","Produit utilisé","Recommandation","Par","Note"],...oList(oSite()).filter(o=>o.season===season).map(o=>[o.date,tlabel(o.at),sectName(sectOf(o)),o.section||"Toute",o.gpm,o.temp,o.psi??"",o.facteur,o.pep,o.pepRef??"",o.eff??"",o.ref?"Référence":O_APRES[o.apres]||"",o.produit||"",o.reco||"",o.byName||"",o.note||""])])}
+ q("#oCsv").onclick=()=>csv(`osmose-${season}.csv`,[["Date","Heure","Section","GPM","Temp °C","Pression psi","Facteur","PEP","PEP référence","EFF %","Mesure après","Produit utilisé","Recommandation","Par","Note"],...oList().filter(o=>o.season===season).map(o=>[o.date,tlabel(o.at),o.section||"Toute",o.gpm,o.temp,o.psi??"",o.facteur,o.pep,o.pepRef??"",o.eff??"",o.ref?"Référence":O_APRES[o.apres]||"",o.produit||"",o.reco||"",o.byName||"",o.note||""])])}
 
 // ---------- connexion
 const gate=$("#gate"),gc=$("#gateCard");
