@@ -39,7 +39,7 @@ nav button[aria-selected=true]{color:#fff;border-bottom-color:var(--gold);font-w
 nav svg{width:20px;height:20px}
 @media (max-width:760px){
  nav{position:fixed;left:0;right:0;bottom:0;margin:0;background:var(--forest);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:60;box-shadow:0 -2px 10px #0003}
- nav button{min-width:0;font-size:11px;border-bottom:0;border-top:3px solid transparent;padding:6px 2px}
+ nav button{flex:1 0 auto;min-width:64px;font-size:11px;border-bottom:0;border-top:3px solid transparent;padding:6px 2px}
  nav button[aria-selected=true]{border-top-color:var(--gold)}
  .hide-m{display:none!important}
 }
@@ -120,6 +120,16 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--chip)}
 .vpill{background:var(--c);color:#fff;font:700 14px/1 "Barlow Condensed",Barlow,sans-serif;padding:5px 8px;border-radius:12px;border:2px solid #fff;box-shadow:0 1px 5px #0008;text-align:center;white-space:nowrap}
 .valarm{animation:va 1.2s infinite}@keyframes va{50%{transform:scale(1.15)}}
 .pulse{animation:pu 1.6s infinite}@keyframes pu{50%{stroke-opacity:.2}}
+/* Poste osmose (tablette fixe) */
+body.poste{padding-bottom:16px}
+body.poste nav,body.poste .hbtn{display:none}
+body.poste .top{padding-bottom:10px;max-width:1280px}
+body.poste .chip{min-height:46px;font-size:16px;padding:8px 16px}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kp .btn{min-height:58px;font:700 26px "Barlow Condensed",Barlow,sans-serif;touch-action:manipulation}
+.kp .btn:last-child{grid-column:1/-1;min-height:48px;font-size:19px}
+input.act{outline:3px solid var(--gold);outline-offset:1px}
+@media (min-width:760px){body.poste main{max-width:1280px;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);gap:14px;align-items:start}body.poste main>.card{grid-column:1/-1;margin:0}body.poste main>.card:has(#oDet){grid-column:1}body.poste main>aside.card{grid-column:2}}
 /* Vue TV */
 body.tv{padding:0;background:#0b120e;color:#eaf2ec;overflow:hidden}
 body.tv header,body.tv nav{display:none}

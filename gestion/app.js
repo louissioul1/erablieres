@@ -90,7 +90,7 @@ function Fire(db,F){
 
 // ---------- état
 let store=null, auth=null, fbAuth=null, me={uid:"local",email:"",nom:"Moi"}, role="admin";
-let lstate={}, membres=[], vac=[], passes=[], vsrc=[], sectors=[{id:DEF,nom:"Montagne Noire",ord:0}], couche=[], heures=[], obs=[], prod=[], barils=[], transport=[], acts=[], cfg={};
+let lstate={}, membres=[], vac=[], passes=[], vsrc=[], sectors=[{id:DEF,nom:"Montagne Noire",ord:0}], couche=[], heures=[], obs=[], prod=[], barils=[], transport=[], osmose=[], acts=[], cfg={};
 const denied={};
 let sect=ls.get("gest_sect","*"), tab=ls.get("gest_tab","accueil"), ptab="journal", season=CUR, openDay=null, bFilt="", catSel=ls.get("gest_cat","bouillage");
 const isAd = ()=>role==="admin";
@@ -114,9 +114,10 @@ const chips = (name,opts,val)=>`<div class="row">${opts.map(([k,l,c])=>`<button 
 function pick(name,cb){$("#sheet").querySelectorAll(`[data-${name}]`).forEach(b=>b.onclick=()=>{$("#sheet").querySelectorAll(`[data-${name}]`).forEach(x=>x.setAttribute("aria-pressed",x===b));cb(b.dataset[name])})}
 
 // ---------- navigation
-const TABS = [["accueil","Accueil","home"],["punch","Punch","clock"],["capteurs","Capteurs","gauge"],["production","Production","barrel"],["planif","Planification","route"],["stats","Statistiques","chart"],["reglages","Réglages","gear"]];
+const TABS = [["accueil","Accueil","home"],["punch","Punch","clock"],["capteurs","Capteurs","gauge"],["production","Production","barrel"],["osmose","Osmose","drop"],["planif","Planification","route"],["stats","Statistiques","chart"],["reglages","Réglages","gear"]];
 function nav(){$("#nav").innerHTML=TABS.map(([k,l,i])=>`<button role="tab" data-tab="${k}" aria-selected="${tab===k}">${ico(i)}<span>${l}</span></button>`).join("");
  $("#nav").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;ls.set("gest_tab",tab);nav();render();scrollTo(0,0)});
+ const n=$("#nav"),a=n.querySelector("[aria-selected=true]");if(a)n.scrollLeft=a.offsetLeft-(n.clientWidth-a.offsetWidth)/2;
  $("#sectName").textContent=sectName(sect)}
 $("#bSect").onclick=()=>{openSheet(hd("Érablière")+`<div class="row" style="flex-direction:column;align-items:stretch">${[["*","Toutes les érablières"],...sectors.map(s=>[s.id,s.nom])].map(([k,l])=>`<button class="btn" data-s="${esc(k)}" style="text-align:left;${k===sect?"background:var(--forest);color:#fff":""}">${esc(l)}</button>`).join("")}</div>`);
  $("#sheet").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{sect=b.dataset.s;ls.set("gest_sect",sect);openDay=null;closeSheet();nav();render()})};
@@ -125,9 +126,9 @@ $("#bTv").onclick=()=>startTv();
 let timerI=0;
 function render(){if(!store)return;clearInterval(timerI);if(document.body.classList.contains("tv"))return renderTv();
  if(tab==="carte")tab="accueil";
- const v=$("#view");v.innerHTML=({accueil:vAccueil,punch:vPunch,capteurs:vCapt,production:vProd,planif:vPlanif,stats:vStats,reglages:vReg}[tab]||vAccueil)();
- ({punch:bPunch,capteurs:bCapt,production:bProd,planif:bPlanif,reglages:bReg,accueil:bAccueil,stats:bStats}[tab]||(()=>{}))(v)}
-const seasons = ()=>{const s=new Set([CUR,...heures.map(h=>h.season??seasonOf(h.date)),...prod.map(d=>d.season),...barils.map(b=>b.season)].filter(Boolean));return [...s].sort((a,b)=>b-a)};
+ const v=$("#view");v.innerHTML=({accueil:vAccueil,punch:vPunch,capteurs:vCapt,production:vProd,osmose:vOsmose,planif:vPlanif,stats:vStats,reglages:vReg}[tab]||vAccueil)();
+ ({punch:bPunch,capteurs:bCapt,production:bProd,osmose:bOsmose,planif:bPlanif,reglages:bReg,accueil:bAccueil,stats:bStats}[tab]||(()=>{}))(v)}
+const seasons = ()=>{const s=new Set([CUR,...heures.map(h=>h.season??seasonOf(h.date)),...prod.map(d=>d.season),...barils.map(b=>b.season),...osmose.map(o=>o.season)].filter(Boolean));return [...s].sort((a,b)=>b-a)};
 const seasonSel = ()=>`<select id="selSeason" style="width:auto;min-height:38px;padding:6px 10px">${seasons().map(s=>`<option value="${s}" ${s===season?"selected":""}>Saison ${s}</option>`).join("")}</select>`;
 const bindSeason = v=>{const s=v.querySelector("#selSeason");if(s)s.onchange=()=>{season=+s.value;render()}};
 const deniedNote = cs=>cs.some(c=>denied[c])?`<div class="card" style="border-color:var(--o)"><b>Module en attente d'activation.</b><div class="small">La base de données refuse encore ces données (${cs.filter(c=>denied[c]).join(", ")}). Une règle Firestore doit être ajoutée par l'administrateur.</div></div>`:"";
@@ -461,7 +462,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.body.class
 // ---------- réglages
 function vReg(){const pr=P_(),p=PL();
  return `<div class="card"><h2>${ico("gear",22)} Réglages</h2><div class="small">${esc(me.nom)}${me.email?" · "+esc(me.email):""} · ${isAd()?"administrateur":"membre"}${store.kind==="local"?" · mode essai (données sur cet appareil)":""}</div>
-  <div class="row" style="margin-top:10px"><a class="btn" href="../" style="text-decoration:none">Ouvrir l'app terrain (carte)</a>${store.kind==="fire"?`<button class="btn" id="bOut">Se déconnecter</button>`:""}</div>
+  <div class="row" style="margin-top:10px"><a class="btn" href="../" style="text-decoration:none">Ouvrir l'app terrain (carte)</a><a class="btn" href="?osmose=1" style="text-decoration:none">Poste osmose (tablette)</a>${store.kind==="fire"?`<button class="btn" id="bOut">Se déconnecter</button>`:""}</div>
   <p class="small">Pour installer : iPhone, Safari › Partager › « Sur l'écran d'accueil ». Android, Chrome › ⋮ › « Installer l'application ».</p></div>
  <div class="card"><h2>Planification</h2><div class="grid2"><div><label class="f" for="rFt">Pieds de 5/16" par entaille</label><input type="number" step="0.5" id="rFt" value="${p.ftPerTap}" ${isAd()?"":"disabled"}></div><div><label class="f" for="rTl">Entailles par latéral</label><input type="number" id="rTl" value="${p.tapsPerLat}" ${isAd()?"":"disabled"}></div>
   <div><label class="f" for="rPm">Pente minimale maître-ligne (%)</label><input type="number" step="0.5" id="rPm" value="${p.pMin}" ${isAd()?"":"disabled"}></div><div><label class="f" for="rPc">Pente cible (%)</label><input type="number" step="0.5" id="rPc" value="${p.pCible}" ${isAd()?"":"disabled"}></div></div>
@@ -473,6 +474,91 @@ function vReg(){const pr=P_(),p=PL();
 function bReg(v){const o=v.querySelector("#bOut");if(o)o.onclick=()=>fbAuth.signOut(auth);
  const pl=v.querySelector("#bPl");if(pl)pl.onclick=async()=>{await store.set("config","planif",{ftPerTap:+$("#rFt").value||16.5,tapsPerLat:+$("#rTl").value||5,pMin:+$("#rPm").value||2,pCible:+$("#rPc").value||4});toast("Enregistré")};
  const pb=v.querySelector("#bPr");if(pb)pb.onclick=async()=>{const items={};PRIX0.forEach(x=>{items[x.k]={min:+v.querySelector(`[data-pmin="${x.k}"]`).value||0,max:+v.querySelector(`[data-pmax="${x.k}"]`).value||0}});await store.set("config","prix",{items});toast("Prix enregistrés")}}
+
+// ---------- osmose (PEP = débit filtrat × facteur de température ; EFF = PEP ÷ PEP de référence)
+const O_FT=[1.488,1.439,1.391,1.348,1.305,1.266,1.226,1.188,1.155,1.12,1.088,1.057,1.028,1,.973,.948,.923,.899,.876,.855,.833,.814,.794,.776,.758,.741]; // 0 à 25 °C, ramené à 13 °C
+const oFact=t=>{const i=Math.min(24,Math.floor(t));return O_FT[i]+(t-i)*(O_FT[i+1]-O_FT[i])};
+const O_APRES={aucun:"Production (avant lavage)",alcalin:"Lavage alcalin",acide:"Acide + alcalin",choc:"Choc"};
+const O_LAV={
+ rincage:{t:"Rinçage simple",s:"Plus de 85 %",p:"Filtrat (eau pure)",d:"Enlève les sucres résiduels en fin de journée. Aucun produit chimique."},
+ alcalin:{t:"Lavage alcalin",s:"75 à 85 %, ou premier lavage sous 85 %",p:"Savon à membrane (Lavasol, Bio-Membrane, soude caustique)",d:"Déloge la matière organique. pH 9 à 12 selon la limite du fabricant, eau tiède, maximum 35 à 40 °C."},
+ acide:{t:"Lavage acide, puis alcalin",s:"Moins de 75 % après un alcalin",p:"Acide citrique (à privilégier en bio) ou acide acétique",d:"Dissout les dépôts minéraux. pH autour de 3, ne jamais descendre sous 2 à 3. Rincer à fond avant et après : ne jamais mélanger acide et savon."},
+ choc:{t:"Assainissement / choc",s:"85 % ou moins après alcalin et acide",p:"Acide peracétique (Oxysan, OXI+) ou peroxyde d'hydrogène",d:"Élimine le biofilm. Eau à 23 °C maximum. Toujours un lavage alcalin et un rinçage complet avant. Gants, lunettes et aération."}};
+function oReco(eff,apres){if(eff>85)return {k:"rincage"};
+ if(apres==="alcalin")return eff<75?{k:"acide"}:{k:"alcalin",n:"Entre 75 et 85 % après un alcalin : refaire un alcalin, puis reprendre le PEP."};
+ if(apres==="acide")return {k:"choc"};
+ if(apres==="choc")return {k:"alcalin",n:eff<50?"Encore sous 50 % après toute la séquence : prévoir le remplacement de la membrane.":"Finir par un alcalin, puis reprendre le PEP. Si ça ne remonte pas, faire vérifier la membrane."};
+ return {k:"alcalin",n:eff<75?"Commencer par l'alcalin. Si l'efficacité reste sous 75 % après, passer à l'acide.":""}}
+const oCol=e=>e==null?"#7d8a82":e>85?"#2fa85f":e>=75?"#e08a00":"#d01f1f";
+const O_UN={gpm:"GPM",gph:"gal/h",lmin:"L/min",chrono:"Chrono"}, O_GAL=3.78541;
+const O_ETAPES=["Rincer au filtrat jusqu'à ce qu'il ne reste ni sucre ni savon.","Remplir le bassin avec du filtrat propre, sans chlore.","Mettre les sorties filtrat et concentré dans ce même bassin (boucle fermée).","Régler la pression de test, toujours la même.","Laisser tourner 5 à 10 minutes à pression fixe.","Lire le débit de filtrat et sa température au même moment."];
+const osmNew=()=>({gpm:"",vol:"",sec:"",temp:"",psi:"",apres:"aucun",produit:"",note:"",ref:false});
+let osm=osmNew(), osmPrep={fait:{},t0:0}, osmU={un:"gpm",vu:"gal",tu:"C",sec:"",...ls.get("gest_osmu",{})}, osmSect=ls.get("gest_osm",null);
+const oSite=()=>sect!=="*"?sect:sectors.find(s=>s.id===osmSect)?osmSect:sectors[0].id;
+const oList=s=>osmose.filter(o=>sectOf(o)===s&&(o.section||"")===osmU.sec).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+// Référence : meilleur PEP, à la même pression, depuis la dernière mesure « membrane propre »
+function oRef(s){const l=oList(s),i=l.findIndex(o=>o.ref);if(i<0)return null;const psi=l[i].psi;return {psi,pep:Math.max(...l.slice(0,i+1).filter(o=>o.psi===psi).map(o=>+o.pep||0))}}
+const oPsi=()=>osm.psi!==""?osm.psi:String(oRef(oSite())?.psi??"");
+const oNum=x=>{x=String(x).trim().replace(",",".");return x===""?NaN:+x};
+function oCalc(){const v=oNum(osm.gpm),vol=oNum(osm.vol),sec=oNum(osm.sec),psi=oNum(oPsi());let t=oNum(osm.temp);
+ const g=osmU.un==="chrono"?(vol>0&&sec>0?(osmU.vu==="L"?vol/O_GAL:vol)/sec*60:NaN):osmU.un==="gph"?v/60:osmU.un==="lmin"?v/O_GAL:v;
+ if(osmU.tu==="F")t=(t-32)*5/9;
+ if(!(g>0)||isNaN(t))return {msg:"Entrez le débit et la température."};
+ if(!(psi>0))return {msg:"Entrez la pression du test."};
+ if(t<0||t>25)return {msg:"La table de correction couvre de 0 à 25 °C (32 à 77 °F)."};
+ const f=oFact(t),pep=g*f,R=oRef(oSite()),autre=!!R&&!osm.ref&&R.psi!==psi;return {g,t,f,pep,psi,autre,ref:R&&R.pep,refPsi:R&&R.psi,eff:osm.ref?100:R&&!autre?pep/R.pep*100:null}}
+function oResult(){const c=oCalc();if(c.msg)return `<div class="empty">${c.msg}</div>`;
+ const r=c.eff==null?null:oReco(c.eff,osm.apres),w=r&&O_LAV[r.k];
+ return `<div class="kpis" style="margin:14px 0 10px;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div class="kpi"><b>${nf(c.pep,2)}</b><span>PEP (${nf(c.g,2)} GPM × ${nf(c.f,3)})</span></div><div class="kpi"><b>${osm.ref?nf(c.pep,2):c.ref?nf(c.ref,2):"—"}</b><span>PEP de référence</span></div><div class="kpi"><b style="color:${oCol(c.eff)};white-space:nowrap;font-size:24px">${c.eff==null?"—":nf(c.eff,1)+"\u00a0%"}</b><span>Efficacité</span></div></div>
+ ${osm.ref?`<p class="small">Cette mesure devient la nouvelle référence (100 %).</p>`:c.autre?`<p class="err"><b>Pression différente de la référence (${nf(c.refPsi)} psi).</b> Les PEP ne se comparent pas : refaites le test à ${nf(c.refPsi)} psi, ou prenez une nouvelle référence avec la membrane propre.</p>`:!w?`<p class="small"><b>Pas encore de référence.</b> Faites une première mesure avec la membrane propre et cochez la case.</p>`:`<div class="card" style="border:2px solid ${oCol(c.eff)};margin:0"><h2 style="margin-bottom:4px">${w.t}</h2><b>${w.p}</b><p style="margin:6px 0 0">${w.d}</p>${r.n?`<p style="margin:8px 0 0"><b>${r.n}</b></p>`:""}</div>${c.eff>115?`<p class="err">Efficacité très haute : vérifiez le débit et la température avant d'enregistrer, le meilleur PEP devient la référence.</p>`:""}`}`}
+function vOsmose(){const s=oSite(),l=oList(s).filter(o=>o.season===season);
+ return `${deniedNote(["osmose"])}<div class="card"><h2>${ico("drop",22)} Osmose · ${esc(sectName(s))}</h2>
+ ${sect==="*"?`<label class="f" for="oS">Érablière</label><select id="oS">${sectors.map(x=>`<option value="${esc(x.id)}" ${x.id===s?"selected":""}>${esc(x.nom)}</option>`).join("")}</select>`:""}
+ <details style="margin-top:14px" ${osmPrep.open?"open":""} id="oDet"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Préparer le test (6 étapes) ▾</summary>${O_ETAPES.map((x,i)=>`<label style="display:flex;gap:10px;padding:8px 0;cursor:pointer"><input type="checkbox" id="oE${i}" data-oe="${i}" ${osmPrep.fait[i]?"checked":""} style="width:22px;height:22px;flex:none"><span>${x}</span></label>${i===4?`<div class="row" style="padding:0 0 8px 32px"><button class="btn sm" id="oTm">${osmPrep.t0?"Recommencer":"Démarrer le minuteur"}</button><b id="oTv"></b></div>`:""}`).join("")}<p class="small">Avec une pompe booster entre deux étages, mesurez chaque section séparément, à la même pression.</p></details>
+ <label class="f">Section de membranes</label>${chips("ose",[["","Toute l'osmose"],["1","Section 1"],["2","Section 2"],["3","Section 3"]],osmU.sec)}
+ <label class="f">Débit de filtrat</label>${chips("ou",Object.entries(O_UN),osmU.un)}
+ ${osmU.un==="chrono"?`<div class="grid2"><div><label class="f" for="oV">Volume recueilli</label><input type="text" id="oV" inputmode="decimal" autocomplete="off" value="${esc(osm.vol)}" style="font-size:24px"></div><div><label class="f" for="oC">Temps (secondes)</label><input type="text" id="oC" inputmode="decimal" autocomplete="off" value="${esc(osm.sec)}" style="font-size:24px"></div></div><div style="margin-top:8px">${chips("ov",[["gal","Gallons US"],["L","Litres"]],osmU.vu)}</div>`:`<label class="f" for="oG">Débit (${O_UN[osmU.un]}${osmU.un==="lmin"?"":", gallons US"})</label><input type="text" id="oG" inputmode="decimal" autocomplete="off" value="${esc(osm.gpm)}" style="font-size:24px">`}
+ <div class="grid2"><div><label class="f" for="oT">Température (°${osmU.tu})</label><input type="text" id="oT" inputmode="decimal" autocomplete="off" value="${esc(osm.temp)}" style="font-size:24px"></div><div><label class="f" for="oPs">Pression du test (psi)</label><input type="text" id="oPs" inputmode="decimal" autocomplete="off" value="${esc(oPsi())}" style="font-size:24px"></div></div>
+ <div style="margin-top:8px">${chips("ot",[["C","°C"],["F","°F"]],osmU.tu)}</div>
+ <label class="f">Mesure prise après</label>${chips("oa",Object.entries(O_APRES),osm.apres)}
+ ${osm.apres!=="aucun"?`<label class="f" for="oP">Produit utilisé</label><input type="text" id="oP" list="oPl" value="${esc(osm.produit)}"><datalist id="oPl">${["Lavasol","Bio-Membrane","Hydroxyde de sodium","Acide citrique","Acide acétique","Oxysan","OXI+","Peroxyde d'hydrogène"].map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`:""}
+ <label class="row" style="margin-top:12px;min-height:44px;cursor:pointer"><input type="checkbox" id="oR" ${osm.ref?"checked":""} style="width:22px;height:22px"> Membrane propre : PEP de référence</label>
+ <div id="oRes" aria-live="polite">${oResult()}</div>
+ <label class="f" for="oN">Note</label><input type="text" id="oN" value="${esc(osm.note)}">
+ <button class="btn pri" id="oOk" style="width:100%;margin-top:14px">Enregistrer la mesure</button><div class="err" id="oErr"></div>
+ </div>
+ <div class="card"><h2>Quel lavage faire</h2>${Object.values(O_LAV).map(w=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${w.s} : ${w.t.toLowerCase()}</b><div>${w.p}</div><div class="small">${w.d}</div></div>`).join("")}</div>
+ <div class="card"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">Historique</h2><span class="sp"></span>${seasonSel()}<button class="btn sm" id="oCsv">Exporter CSV</button></div>
+ ${l.length?`<div class="tw"><table><thead><tr><th>Date</th><th class="n">GPM</th><th class="n">°C</th><th class="n hide-m">psi</th><th class="n">PEP</th><th class="n">EFF</th><th>Après</th><th class="hide-m">Produit</th><th class="hide-m">Par</th><th class="hide-m">Note</th>${isAd()?"<th></th>":""}</tr></thead><tbody>${l.map(o=>`<tr><td>${dlabel(o.date)} <span class="meta">${tlabel(o.at)}</span></td><td class="n">${nf(o.gpm,1)}</td><td class="n">${nf(o.temp,1)}</td><td class="n hide-m">${nf(o.psi)}</td><td class="n">${nf(o.pep,2)}</td><td class="n"><b style="color:${oCol(o.eff)}">${o.eff==null?"—":nf(o.eff,1)+" %"}</b></td><td>${o.ref?"Référence":esc(O_APRES[o.apres]||"")}</td><td class="hide-m meta">${esc(o.produit||"")}</td><td class="hide-m meta">${esc(o.byName||"")}</td><td class="hide-m meta">${esc(o.note||"")}</td>${isAd()?`<td><button class="btn sm" data-odel="${esc(o.id)}" aria-label="Supprimer la mesure">✕</button></td>`:""}</tr>`).join("")}</tbody></table></div>`:`<div class="empty">Aucune mesure cette saison.</div>`}</div>`}
+// Poste fixe à côté de l'osmose : adresse ./?osmose=1 (page unique, clavier à l'écran, écran gardé allumé)
+const POSTE=new URLSearchParams(location.search).has("osmose");let kpF="oG",wl=null;
+async function garderAllume(){try{if(document.visibilityState==="visible")wl=await navigator.wakeLock.request("screen")}catch(e){}}
+function startPoste(){document.body.classList.add("poste");tab="osmose";garderAllume();document.addEventListener("visibilitychange",garderAllume)}
+function bPoste(v){const card=v.querySelector("#oRes").closest(".card"),as=document.createElement("aside");as.className="card";card.after(as);
+ const kp=document.createElement("div");kp.className="kp";kp.innerHTML=["7","8","9","4","5","6","1","2","3",",","0","⌫"].map(k=>`<button class="btn" data-k="${k}" ${k==="⌫"?'aria-label="Effacer"':""}>${k}</button>`).join("")+`<button class="btn" data-k="suiv">Champ suivant</button>`;
+ as.append(kp,v.querySelector("#oRes"),v.querySelector("#oOk"),v.querySelector("#oErr"));
+ const F=["oG","oV","oC","oT","oPs"].map(i=>v.querySelector("#"+i)).filter(Boolean);
+ const sel=i=>{kpF=i;F.forEach(f=>f.classList.toggle("act",f.id===i))};
+ F.forEach(f=>{f.inputMode="none";f.onfocus=()=>sel(f.id)});sel(F.some(f=>f.id===kpF)?kpF:F[0].id);
+ kp.querySelectorAll("button").forEach(b=>{b.onpointerdown=ev=>ev.preventDefault();b.onclick=()=>{const f=F.find(x=>x.id===kpF),k=b.dataset.k;
+  if(k==="suiv")return sel(F[(F.indexOf(f)+1)%F.length].id);
+  if(k===","&&/[.,]/.test(f.value))return;f.value=k==="⌫"?f.value.slice(0,-1):f.value+k;f.dispatchEvent(new Event("input"))}})}
+function bOsmose(v){bindSeason(v);const q=s=>v.querySelector(s),up=()=>{q("#oRes").innerHTML=oResult()};
+ [["#oG","gpm"],["#oT","temp"],["#oV","vol"],["#oC","sec"],["#oPs","psi"],["#oN","note"],["#oP","produit"]].forEach(([s,k])=>{const e=q(s);if(e)e.oninput=()=>{osm[k]=e.value;up()}});
+ const s=q("#oS");if(s)s.onchange=()=>{osmSect=s.value;ls.set("gest_osm",osmSect);render()};
+ [["ou","un","gpm"],["ov","vu"],["ot","tu","temp"],["ose","sec","psi"]].forEach(([d,k,vide])=>v.querySelectorAll(`[data-${d}]`).forEach(b=>b.onclick=()=>{if(osmU[k]===b.dataset[d])return;osmU[k]=b.dataset[d];if(vide)osm[vide]="";ls.set("gest_osmu",osmU);render()}));
+ q("#oDet").ontoggle=e=>{osmPrep.open=e.target.open};
+ v.querySelectorAll("[data-oe]").forEach(b=>b.onchange=()=>{osmPrep.fait[b.dataset.oe]=b.checked});
+ const tick=()=>{const e=$("#oTv");if(!e||!osmPrep.t0)return;const x=Math.floor((Date.now()-osmPrep.t0)/1000);e.textContent=Math.floor(x/60)+":"+String(x%60).padStart(2,"0")+(x>=300?" · 5 minutes faites":"");e.style.color=x>=300?"#2fa85f":""};
+ q("#oTm").onclick=()=>{osmPrep.t0=Date.now();render()};if(osmPrep.t0){tick();timerI=setInterval(tick,1000)}
+ q("#oR").onchange=e=>{osm.ref=e.target.checked;up()};
+ v.querySelectorAll("[data-oa]").forEach(b=>b.onclick=()=>{osm.apres=b.dataset.oa;if(osm.apres==="aucun")osm.produit="";render()});
+ q("#oOk").onclick=async()=>{const c=oCalc();if(c.msg){q("#oErr").textContent=c.msg;return}q("#oOk").disabled=true;const d=today(),r=x=>Math.round(x*1000)/1000;
+  const rec={date:d,at:new Date().toISOString(),season:seasonOf(d),sect:oSite(),section:osmU.sec,gpm:r(c.g),temp:r(c.t),psi:c.psi,facteur:r(c.f),pep:r(c.pep),pepRef:osm.ref?r(c.pep):c.ref,eff:c.eff==null?null:r(c.eff),apres:osm.apres,produit:osm.produit.trim(),ref:osm.ref,reco:c.eff==null?"":O_LAV[oReco(c.eff,osm.apres).k].t,note:osm.note.trim(),by:me.uid,byName:me.nom,src:"manuel"};
+  await store.set("osmose",nid("o"),rec);if(!denied.osmose){osm=osmNew();kpF="oG";osmPrep={fait:{},t0:0};season=CUR;toast("Mesure enregistrée")}render()};
+ v.querySelectorAll("[data-odel]").forEach(b=>b.onclick=async()=>{if(!confirmBox("Supprimer cette mesure ?"))return;await store.del("osmose",b.dataset.odel);render()});
+ if(POSTE)bPoste(v);
+ q("#oCsv").onclick=()=>csv(`osmose-${season}.csv`,[["Date","Heure","Érablière","Section","GPM","Temp °C","Pression psi","Facteur","PEP","PEP référence","EFF %","Mesure après","Produit utilisé","Recommandation","Par","Note"],...oList(oSite()).filter(o=>o.season===season).map(o=>[o.date,tlabel(o.at),sectName(sectOf(o)),o.section||"Toute",o.gpm,o.temp,o.psi??"",o.facteur,o.pep,o.pepRef??"",o.eff??"",o.ref?"Référence":O_APRES[o.apres]||"",o.produit||"",o.reco||"",o.byName||"",o.note||""])])}
 
 // ---------- connexion
 const gate=$("#gate"),gc=$("#gateCard");
@@ -496,12 +582,13 @@ function startData(){
  store.sub("heures",l=>{heures=l;if(["punch","accueil","stats","production"].includes(tab)||document.body.classList.contains("tv"))render()});
  store.sub("obs",l=>{obs=l;if(["accueil","stats"].includes(tab)||document.body.classList.contains("tv"))render()});
  store.sub("prod",l=>{prod=l;render()});store.sub("barils",l=>{barils=l;render()});store.sub("transport",l=>{transport=l;render()});
+ store.sub("osmose",l=>{osmose=l;if(tab==="osmose")render()});
  store.sub("capteurs",l=>{vac=l;if(["capteurs","accueil"].includes(tab)||document.body.classList.contains("tv"))render()});
  store.sub("passerelles",l=>{passes=l;if(tab==="capteurs")render()});
  store.sub("capteurs_sources",l=>{vsrc=l;if(tab==="capteurs")render()});
  store.sub("config",l=>{cfg=Object.fromEntries(l.map(d=>[d.id,d]));if(["planif","reglages"].includes(tab))render()});
  store.sub("activite",l=>{acts=l.sort((a,b)=>String(b.at).localeCompare(String(a.at)));if(tab==="accueil"||document.body.classList.contains("tv"))render()},{order:"at",lim:30});
- nav();render();if(new URLSearchParams(location.search).get("tv"))startTv()}
+ nav();render();if(POSTE){startPoste();render()}else if(new URLSearchParams(location.search).get("tv"))startTv()}
 async function boot(){const C=window.FIREBASE_CONFIG;nav();
  if(!C||new URLSearchParams(location.search).get("local")){store=Local;startData();return}
  $("#view").innerHTML=`<div class="empty">Connexion…</div>`;
