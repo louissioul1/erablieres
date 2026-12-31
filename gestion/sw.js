@@ -1,6 +1,6 @@
 // Service worker de l'app Gestion (portée ./gestion/)
-const V = "gest-v8";
-const SHELL = ["./", "./index.html", "./app.js", "./manifest.webmanifest", "../config.js", "../icon.svg"];
+const V = "gest-v9";
+const SHELL = ["./", "./index.html", "./app.js", "./osmose.html", "./osmose-db.js", "./osmose.webmanifest", "./manifest.webmanifest", "../config.js", "../icon.svg"];
 const LIBS = /^(https:\/\/unpkg\.com|https:\/\/www\.gstatic\.com\/firebasejs|https:\/\/fonts\.(googleapis|gstatic)\.com)/;
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("gest-") && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

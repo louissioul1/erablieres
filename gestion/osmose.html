@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16372a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Osmose">
+<meta name="format-detection" content="telephone=no">
+<title>Poste osmose</title>
+<link rel="manifest" href="osmose.webmanifest">
+<link rel="icon" href="../icon.svg">
+<link rel="apple-touch-icon" href="osmose-icone.png">
+<style>
+/* Poste PEP fixe. Écrit pour un vieil iPad (iOS 12, 1 Go) : aucune animation, aucun flou, aucune police à télécharger. */
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{position:fixed;left:0;right:0;top:0;bottom:0;background:#eef1ea;color:#14241c;font:500 18px/1.4 "Avenir Next",Roboto,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+button{border:0;border-radius:12px;background:#fff;min-height:56px;padding:8px 18px;font-weight:700;cursor:pointer;margin:0;-webkit-appearance:none}
+button:active{background:#d5ddd3}
+button:disabled{opacity:.45}
+h1,h2,p{margin:0}
+h2,.n,.kp button{font-family:"Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:700}
+h2{font-size:27px;line-height:1.12}
+.n{line-height:1}
+.pri{background:#1f5a3f;color:#fff;font-size:22px}.pri:active{background:#174430}
+.or{background:#efba59;color:#2b1e00;font-size:22px}.or:active{background:#d8a13e}
+.pe{color:#4c5e54;font-size:16px}
+#top{background:#16372a;color:#fff;display:flex;align-items:center;padding:8px 14px;flex:none}
+#hor{font-size:27px;margin-right:auto;padding-right:12px;white-space:nowrap}#hor small{font-size:18px;font-weight:600;color:#d6e4db;margin-left:8px}
+#top button{background:transparent;color:#d6e4db;min-height:48px;padding:4px 14px;font-size:17px}
+#tit{font-size:20px;min-height:48px;line-height:48px;color:#d6e4db}
+#top #tim{background:#fff;color:#16372a;margin-right:10px;font-size:24px}
+#etat{background:#efba59;color:#2b1e00;font-weight:600;font-size:16px;padding:6px 16px;flex:none}
+#v{flex:1;overflow:auto;padding:14px;-webkit-overflow-scrolling:touch}
+.duo{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-gap:14px;min-height:100%}
+.gau{display:grid;grid-gap:14px;grid-template-rows:auto minmax(0,1fr)}
+.pan{background:#fff;border-radius:16px;padding:18px;display:flex;flex-direction:column}
+.col{display:grid;grid-gap:12px;grid-auto-rows:minmax(64px,1fr)}
+.col button{font-size:25px;text-align:left;padding:10px 24px}
+.col small{display:block;font-size:17px;font-weight:500;opacity:.85}
+.ver{color:#fff;border-radius:16px;padding:20px 24px;display:flex;flex-direction:column;justify-content:center}
+.ok{background:#1f7a4a}.moy{background:#a85a00}.bas{background:#b3261e}.nul{background:#4c5e54}
+.ver .n{font-size:118px}.ver .n i{font-style:normal;font-size:58px}
+.ver h2{font-size:32px;margin-top:4px}
+.jauge{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.3);margin:14px 0 28px}
+.jauge b{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:#fff}
+.jauge span{position:absolute;top:18px;font-size:14px;-webkit-transform:translateX(-50%);transform:translateX(-50%)}
+.bar{position:relative;flex:1;min-height:120px;margin-top:10px;display:flex;align-items:stretch}
+.bar div{position:relative;flex:1;max-width:76px;margin-right:6px}
+.bar strong,.bar span,.bar i{position:absolute;left:0;right:0;text-align:center}
+.bar span{bottom:0;font-size:14px;line-height:20px;white-space:nowrap}.bar i{border-radius:5px 5px 0 0;bottom:24px}.bar strong{font-size:15px;line-height:20px}
+.quand{display:flex;align-items:center;background:#fff;border-radius:12px;padding:5px 6px 5px 18px;margin-bottom:12px;font-size:19px}.quand span{flex:1}.quand button{background:#eef1ea;min-height:46px;font-size:17px}
+.saisie{display:flex;flex-direction:column;min-height:100%}
+.mes{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-gap:14px}
+.ch{display:grid;grid-gap:10px;grid-auto-rows:minmax(84px,1fr)}
+.ch button{display:flex;align-items:center;text-align:left;border:4px solid transparent;width:100%;padding:6px 16px}
+.ch button[aria-pressed=true]{border-color:#efba59}
+.ch span{flex:1;font-size:19px}.ch .n{font-size:52px;min-width:70px;text-align:right}.ch em{font-style:normal;color:#4c5e54;width:54px;padding-left:8px}
+.ch .lig{display:flex}.ch .lig .u{width:72px;flex:none;margin-left:8px;justify-content:center;padding:4px;font-size:20px}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:8px;grid-auto-rows:minmax(60px,1fr)}
+.kp button{font-size:38px;line-height:1}
+.bas2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-gap:12px;margin-top:10px}
+.err{color:#b3261e;font-weight:700;padding-top:8px}.err:empty{display:none}
+.puce{display:flex;flex-wrap:wrap;margin:0 -4px}.puce button{margin:4px;background:#eef1ea;min-height:50px;font-size:17px}.puce button[aria-pressed=true]{background:#16372a;color:#fff}
+input{width:100%;min-height:52px;border:2px solid #9aaba0;border-radius:10px;padding:6px 14px;background:#fff;-webkit-appearance:none;-webkit-user-select:text;user-select:text}
+label{display:block;font-weight:600;margin:12px 0 4px}
+.acts{display:grid;grid-gap:10px;margin-top:auto;padding-top:14px}
+.res{min-height:calc(100% - 84px)}.res .ver{align-self:start}
+.colle{position:-webkit-sticky;position:sticky;bottom:-14px;background:#eef1ea;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.8fr);grid-gap:10px;margin:0 -14px -14px;padding:12px 14px 14px}
+.et button{display:flex;align-items:center;width:100%;text-align:left;margin-bottom:10px;font-weight:600;font-size:19px;line-height:1.25;min-height:76px}
+.et svg{flex:none;margin-right:14px}.et .f{background:#d9ebdf}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px}
+th,td{padding:11px 12px;text-align:left;border-bottom:1px solid #dde4dc}th{font-size:15px;color:#4c5e54}td.d,th.d{text-align:right}
+.tag{color:#fff;border-radius:8px;padding:3px 9px;font-weight:700;white-space:nowrap}
+.tete{display:flex;align-items:center;margin-bottom:12px}.tete h2{flex:1}.tete button{margin-left:10px}
+#toast{position:fixed;left:14px;right:14px;bottom:14px;background:#14241c;color:#fff;border-radius:12px;padding:10px 12px 10px 20px;display:none;align-items:center;justify-content:space-between;min-height:66px;font-weight:600;font-size:20px;z-index:5}
+#toast.on{display:flex}#toast button{background:#efba59;color:#2b1e00;min-height:46px;margin-left:16px}
+.cx{max-width:440px;margin:3vh auto}
+@media(max-height:660px) and (min-width:760px){#v{padding:10px}.pan{padding:14px}.ver{padding:14px 20px}.ver .n{font-size:84px}.ver .n i{font-size:44px}.ver h2{font-size:27px}.ch{grid-auto-rows:minmax(66px,1fr)}.ch .n{font-size:42px}.kp{grid-auto-rows:minmax(50px,1fr)}.et button{min-height:52px;margin-bottom:6px;font-size:17px}}
+@media(max-width:759px){#hor{width:100%;padding-bottom:4px}#top{flex-wrap:wrap}#top button{padding:4px 11px;font-size:16px}.duo,.mes{grid-template-columns:minmax(0,1fr)}.duo{min-height:0}.ver .n{font-size:88px}.pt{display:none}.ch{grid-auto-rows:66px}.ch .n{font-size:38px}.colle{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}.colle .pri{grid-column:1/-1}}
+@media(min-width:760px) and (orientation:portrait){.duo{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;min-height:0}.gau{grid-template-rows:auto 250px}.col{grid-auto-rows:92px}.mes{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(320px,1fr)}}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<div id="etat" hidden></div>
+<main id="v"><p>Chargement…</p></main>
+<div id="toast" role="status"></div>
+<script src="../config.js"></script>
+<script src="osmose-db.js"></script>
+<script>
+"use strict";
+(function(){
+// Démo : ?demo=1, ou fichier ouvert hors du site. Rien n'est enregistré.
+var DEMO=/[?&]demo/.test(location.search)||location.protocol==="file:";
+var $=function(s){return document.querySelector(s)};
+var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var nf=function(n,d){return (+n||0).toLocaleString("fr-CA",{minimumFractionDigits:d||0,maximumFractionDigits:d||0})};
+var ls={get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+var nid=function(){return "o"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+var p2=function(n){return ("0"+n).slice(-2)};
+var today=function(){var d=new Date();return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())};
+var seasonOf=function(iso){var d=new Date(iso+"T12:00:00");return d.getMonth()>=7?d.getFullYear()+1:d.getFullYear()};
+var MOIS=["janv.","févr.","mars","avr.","mai","juin","juill.","août","sept.","oct.","nov.","déc."];
+var jour=function(iso){var d=new Date(iso);return d.getDate()+" "+MOIS[d.getMonth()]};
+var heure=function(iso){var d=new Date(iso);return d.getHours()+" h "+p2(d.getMinutes())};
+var age=function(iso){var s=(Date.now()-new Date(iso))/1000;return s<60?"à l'instant":s<3600?"il y a "+Math.floor(s/60)+" min":s<86400?"il y a "+Math.floor(s/3600)+" h":"il y a "+Math.floor(s/86400)+" j"};
+
+// ---------- calculs : identiques à l'onglet Osmose de app.js
+var O_FT=[1.488,1.439,1.391,1.348,1.305,1.266,1.226,1.188,1.155,1.12,1.088,1.057,1.028,1,.973,.948,.923,.899,.876,.855,.833,.814,.794,.776,.758,.741];
+var oFact=function(t){var i=Math.min(24,Math.floor(t));return O_FT[i]+(t-i)*(O_FT[i+1]-O_FT[i])};
+var COURT={aucun:"En production",alcalin:"Après un lavage au savon",acide:"Après acide, puis savon",choc:"Après une désinfection"};
+var QUAND={aucun:["Pendant la production","La membrane n'a pas été lavée depuis la dernière mesure."],alcalin:["Après un lavage au savon","Lavage alcalin : Lavasol, Bio-Membrane, soude caustique."],acide:["Après un lavage à l'acide, puis au savon","Acide citrique ou acétique, suivi du savon."],choc:["Après une désinfection","Aussi appelée « choc » : Oxysan, OXI+ ou peroxyde."]};
+// Noms affichés; O_LAV.t reste celui enregistré dans l'historique
+var NOM={rincage:"Rinçage au filtrat",alcalin:"Lavage au savon (alcalin)",acide:"Lavage à l'acide, puis au savon",choc:"Désinfection (choc)"};
+var PROD={alcalin:["Lavasol","Bio-Membrane","Hydroxyde de sodium"],acide:["Acide citrique","Acide acétique"],choc:["Oxysan","OXI+","Peroxyde d'hydrogène"]};
+var O_LAV={
+ rincage:{t:"Rinçage simple",p:"Filtrat (eau pure)",d:"Enlève les sucres résiduels en fin de journée. Aucun produit chimique."},
+ alcalin:{t:"Lavage alcalin",p:"Savon à membrane (Lavasol, Bio-Membrane, soude caustique)",d:"Déloge la matière organique. pH 9 à 12 selon la limite du fabricant, eau tiède, maximum 35 à 40 °C."},
+ acide:{t:"Lavage acide, puis alcalin",p:"Acide citrique (à privilégier en bio) ou acide acétique",d:"Dissout les dépôts minéraux. pH autour de 3, ne jamais descendre sous 2 à 3. Rincer à fond avant et après : ne jamais mélanger acide et savon."},
+ choc:{t:"Assainissement / choc",p:"Acide peracétique (Oxysan, OXI+) ou peroxyde d'hydrogène",d:"Élimine le biofilm. Eau à 23 °C maximum. Toujours un lavage au savon (alcalin) et un rinçage complet avant. Gants, lunettes et aération."}};
+function oReco(eff,apres){if(eff>85)return {k:"rincage"};
+ if(apres==="alcalin")return eff<75?{k:"acide"}:{k:"alcalin",n:"Le savon n'a pas suffi : refaire un lavage au savon, puis reprendre le PEP."};
+ if(apres==="acide")return {k:"choc"};
+ if(apres==="choc")return {k:"alcalin",n:eff<50?"Encore sous 50 % après toute la séquence : prévoir le remplacement de la membrane.":"Finir par un lavage au savon, puis reprendre le PEP. Si ça ne remonte pas, faire vérifier la membrane."};
+ return {k:"alcalin",n:eff<75?"Commencer par le savon. Si l'efficacité reste sous 75 % après, passer à l'acide.":""}}
+var ETAPES=["Rincer au filtrat jusqu'à ce qu'il ne reste ni sucre ni savon.","Remplir le bassin avec du filtrat propre, sans chlore.","Mettre les sorties filtrat et concentré dans ce même bassin (boucle fermée).","Régler la pression de test, toujours la même.","Laisser tourner 5 à 10 minutes à pression fixe.","Lire le débit de filtrat et sa température au même moment."];
+var num=function(x){x=String(x).trim().replace(",",".");return x===""?NaN:+x};
+var cls=function(e){return e==null?"nul":e>85?"ok":e>=75?"moy":"bas"};
+var mot=function(e){return e>85?"Bonne efficacité":e>=75?"Efficacité en baisse":"Efficacité basse"};
+
+// ---------- état
+var serveur=[],file=[],osmose=[],charge=false,probleme="",me={uid:"local",nom:"Moi"};
+var U=ls.get("gest_osmu",{})||{};if(!U.tu)U.tu="C";U.sec=""; // une seule osmose : membranes reliées ensemble
+var neuf=function(a){return {gpm:"",temp:"",psi:"",apres:a||"aucun",produit:"",note:"",ref:false}};
+var vue="",m=neuf(),champ="gpm",neufCh=false,fait={},t0=ls.get("osm_t0",0),erreur="",envoi=false,touche_=Date.now(),ouvert=Date.now();
+var liste=function(){return osmose.filter(function(o){return (o.section||"")===U.sec}).sort(function(a,b){return String(b.at).localeCompare(String(a.at))})};
+function ref(){var l=liste(),i=-1;l.some(function(o,j){if(o.ref){i=j;return true}return false});if(i<0)return null;var p=l[i].psi;
+ return {psi:p,pep:Math.max.apply(null,l.slice(0,i+1).filter(function(o){return o.psi===p}).map(function(o){return +o.pep||0}))}}
+var psiV=function(){if(m.psi!=="")return m.psi;var R=ref();return R?String(R.psi).replace(".",","):""};
+function calc(){var g=num(m.gpm),psi=num(psiV()),t=num(m.temp);if(U.tu==="F")t=(t-32)*5/9;
+ if(!(g>0))return {msg:"Entrez le débit du filtrat.",c:"gpm"};
+ if(isNaN(t))return {msg:"Entrez la température du filtrat.",c:"temp"};
+ if(t<0||t>25)return {msg:"La température doit être entre 0 et 25 °C (32 à 77 °F).",c:"temp"};
+ if(!(psi>0))return {msg:"Entrez la pression du test.",c:"psi"};
+ var f=oFact(t),pep=g*f,R=ref(),autre=!!R&&!m.ref&&R.psi!==psi;
+ return {g:g,t:t,f:f,pep:pep,psi:psi,autre:autre,ref:R&&R.pep,refPsi:R&&R.psi,eff:m.ref?100:R&&!autre?pep/R.pep*100:null}}
+
+// ---------- synchro : tout est d'abord écrit sur l'iPad (osm_f), puis envoyé. La liste du serveur est gardée (osm_c) pour marcher hors ligne.
+var db=null,actif=false,occupe=false;
+function fusion(){var o={};serveur.forEach(function(x){o[x.id]=x});file.forEach(function(f){if(f.op==="set"){var r=JSON.parse(JSON.stringify(f.r));r.id=f.id;o[f.id]=r}else delete o[f.id]});osmose=Object.keys(o).map(function(k){return o[k]})}
+var delai=function(p){return Promise.race([p,new Promise(function(_,n){setTimeout(function(){n({code:"delai"})},20000)})])};
+function envoyer(){if(!file.length)return Promise.resolve();var f=file[0];
+ return delai(f.op==="set"?db.ecrire(f.id,f.r):db.effacer(f.id)).then(function(){
+  if(f.op==="set"){var r=JSON.parse(JSON.stringify(f.r));r.id=f.id;serveur=serveur.filter(function(x){return x.id!==f.id}).concat(r)}else serveur=serveur.filter(function(x){return x.id!==f.id});
+  file.shift();ls.set("osm_c",serveur);ls.set("osm_f",file);return envoyer()})}
+function synchro(){if(DEMO||!db||!actif||occupe)return;occupe=true;
+ envoyer().then(function(){return delai(db.lire())}).then(function(l){serveur=l;ls.set("osm_c",l);charge=true;probleme=""},
+  function(e){var c=String(e&&e.code||"");probleme=/permission-denied/.test(c)?"refus":"reseau"})
+ .then(function(){occupe=false;fusion();rafraichir();if(file.length&&!probleme)synchro()})}
+function noter(op,id,r){file.push(op==="set"?{op:op,id:id,r:r}:{op:op,id:id});var ok=DEMO||ls.set("osm_f",file);fusion();synchro();return ok}
+function rafraichir(){var a=document.activeElement;if(vue==="home"||vue==="res"&&!(a&&a.id==="note"))dessine();else etat()}
+
+// ---------- vues
+function haut(){$("#top").innerHTML='<div id="hor" class="n"></div>'+(t0?'<button id="tim" class="n" aria-label="Minuteur"></button>':"")+'<b id="tit">PEP de l\'osmose</b>';
+ if(t0)$("#tim").onclick=function(){aller("prep")};tic()}
+function etat(){var n=file.length,s=n>1?n+" mesures attendent":"Une mesure attend",t=DEMO?"Démo : chiffres d'essai, rien n'est enregistré.":
+ probleme==="refus"?"La base de données refuse l'accès. Demandez à l'administrateur."+(n?" "+s+" sur l'iPad.":""):
+ navigator.onLine===false||probleme==="reseau"?"Pas de réseau."+(n?" "+s+" sur l'iPad et partira au retour du réseau.".replace("partira",n>1?"partiront":"partira"):" Le PEP fonctionne quand même."):"";
+ $("#etat").textContent=t;$("#etat").hidden=!t}
+function verdict(eff,titre,sous){return '<section class="ver '+cls(eff)+'">'+(eff==null?'<div class="n">—</div>':'<div class="n">'+nf(eff,1)+'<i> %</i></div>')+'<h2>'+titre+'</h2>'
+ +(eff==null?'':'<div class="jauge"><b style="width:'+Math.max(2,Math.min(100,eff))+'%"></b><span style="left:75%">75</span><span style="left:85%">85</span></div>')+'<p>'+sous+'</p></section>'}
+var V={};
+V.home=function(){var l=liste(),d=l[0],suite="",h;
+ if(!d)h=verdict(null,charge?"Aucune mesure encore":"Chargement de l'historique…",charge?"Faites la première mesure avec une membrane propre, à votre pression habituelle. Elle servira de référence.":"");
+ else{var r=d.ref||d.eff==null?null:oReco(d.eff,d.apres);if(r&&r.k!=="rincage")suite=r.k;
+  h=verdict(d.eff,d.ref?"Référence prise":r?(r.k==="rincage"?mot(d.eff):"À faire : "+NOM[r.k].charAt(0).toLowerCase()+NOM[r.k].slice(1)):"Pas comparée à une référence",
+   "Mesuré "+age(d.at)+" · PEP "+nf(d.pep,2)+" · "+nf(d.psi)+" psi"+(r&&r.k==="rincage"?"<br>Rinçage au filtrat en fin de journée.":""))}
+ var b=l.filter(function(o){return o.eff!=null}).slice(0,7).reverse();
+ return '<div class="duo"><div class="gau">'+h
+ +'<section class="pan pt"><h2>Dernières mesures</h2>'+(b.length?'<div class="bar">'+b.map(function(o){var c={ok:"#1f7a4a",moy:"#a85a00",bas:"#b3261e"}[cls(o.eff)],x=Math.max(4,Math.min(100,o.eff))/100;
+  return '<div><strong style="bottom:calc(24px + (100% - 46px)*'+x+')">'+nf(o.eff)+' %</strong><i style="background:'+c+';height:calc((100% - 46px)*'+x+')"></i><span class="pe">'+jour(o.at)+'</span></div>'}).join("")+'</div>':'<p class="pe">Les efficacités vont apparaître ici.</p>')+'</section></div>'
+ +'<div class="col">'+(suite?'<button class="or" data-suite="'+suite+'">Lavage fait, reprendre le PEP<small>'+NOM[suite]+'</small></button>':"")
+ +'<button class="'+(suite?"":"pri")+'" data-va="neuf">Nouveau PEP<small>Débit, température, pression</small></button><button data-va="prep">Préparer le test<small>6 étapes et minuteur</small></button><button data-va="hist">Historique<small>'+l.length+(l.length>1?" mesures":" mesure")+'</small></button></div></div>'};
+V.prep=function(){return '<div class="tete"><h2>Préparer le test</h2><button data-va="home">Retour</button></div><div class="duo" style="min-height:0"><div class="et">'
+ +ETAPES.map(function(x,i){return '<button data-et="'+i+'" class="'+(fait[i]?"f":"")+'" aria-pressed="'+!!fait[i]+'"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#1f5a3f" stroke-width="3"><circle cx="16" cy="16" r="13"'+(fait[i]?' fill="#1f5a3f"':'')+'/>'+(fait[i]?'<path d="M10 16l4 5 8-10" stroke="#fff"/>':'')+'</svg><span>'+x+'</span></button>'}).join("")
+ +'</div><section class="pan" style="align-self:start"><h2>Pression fixe</h2><div class="n" id="gros" style="font-size:104px;margin:12px 0">0:00</div><p class="pe" id="grosT">Laisser tourner au moins 5 minutes.</p><div class="acts"><button class="'+(t0?"":"pri")+'" id="go"'+(t0?' style="background:#eef1ea"':'')+'>'+(t0?"Recommencer":"Démarrer le minuteur")+'</button>'+(t0?'<button id="stop" style="background:#eef1ea">Arrêter</button>':"")+'<button class="or" data-va="neuf">Entrer la mesure</button></div></section></div>'};
+V.quand=function(){return '<div class="tete"><h2>Quand prenez-vous ce PEP ?</h2><button data-va="home">Annuler</button></div><div class="col">'+Object.keys(QUAND).map(function(k){return '<button data-ap="'+k+'">'+QUAND[k][0]+'<small>'+QUAND[k][1]+'</small></button>'}).join("")+'</div>'};
+V.mes=function(){var C=[["gpm","Débit du filtrat","GPM",m.gpm],["temp","Température","°"+U.tu,m.temp],["psi","Pression du test","psi",psiV()]],au=U.tu==="C"?"F":"C";
+ return '<div class="saisie"><div class="quand"><span>PEP pris : <b>'+COURT[m.apres].charAt(0).toLowerCase()+COURT[m.apres].slice(1)+'</b></span><button data-va="quand">Changer</button></div>'
+ +'<div class="mes"><div class="ch">'+C.map(function(c){var b='<button data-ch="'+c[0]+'" aria-pressed="'+(c[0]===champ)+'"><span>'+c[1]+'</span><b class="n">'+(esc(c[3])||"–")+'</b><em>'+c[2]+'</em></button>';return c[0]==="temp"?'<div class="lig">'+b+'<button class="u" id="unit" aria-label="Changer pour °'+au+'">°'+au+'</button></div>':b}).join("")+'</div>'
+ +'<div class="kp">'+["7","8","9","4","5","6","1","2","3",",","0","⌫"].map(function(k){return '<button data-k="'+k+'"'+(k==="⌫"?' aria-label="Effacer"':'')+'>'+k+'</button>'}).join("")+'</div></div>'
+ +'<div class="err" id="err" role="alert">'+erreur+'</div><div class="bas2"><button data-va="home">Annuler</button><button class="pri" id="voir">'+(champ==="psi"||psiV()&&champ==="temp"?"Voir le résultat":"Suivant")+'</button></div></div>'};
+V.res=function(){var c=calc(),r=c.eff==null?null:oReco(c.eff,m.apres),w=r&&!m.ref&&O_LAV[r.k],R=!!c.ref,d;
+ d=m.ref?'<h2>Nouvelle référence</h2><p>Cette mesure devient le 100 %. Les prochaines seront comparées à elle, à '+nf(c.psi)+' psi.</p>'
+ :!charge?'<h2>Chargement de l\'historique…</h2><p>Connectez l\'iPad au réseau une première fois pour charger la référence.</p>'
+ :c.autre?'<h2>Pression différente</h2><p>La référence a été prise à <b>'+nf(c.refPsi)+' psi</b>, ce test est à <b>'+nf(c.psi)+' psi</b>. Les deux ne se comparent pas. Refaites le test à '+nf(c.refPsi)+' psi.</p>'
+ :!w?'<h2>Pas encore de référence</h2><p>Si la membrane est propre, prenez cette mesure comme référence. Sinon, lavez-la d\'abord.</p>'
+ :'<h2>À faire : '+NOM[r.k].charAt(0).toLowerCase()+NOM[r.k].slice(1)+'</h2><p style="margin-top:6px"><b>'+w.p+'</b></p><p style="margin-top:6px">'+w.d+'</p>'+(r.n?'<p style="margin-top:8px"><b>'+r.n+'</b></p>':'')+(c.eff>115?'<p class="err">Efficacité très haute : vérifiez le débit et la température avant d\'enregistrer.</p>':'');
+ return '<div class="duo res">'+verdict(c.eff,m.ref?"Référence":c.eff==null?"Efficacité non calculée":mot(c.eff),"PEP "+nf(c.pep,2)+(R&&!m.ref?" · référence "+nf(c.ref,2):"")+"<br>"+nf(c.g,2)+" GPM · "+nf(c.t,1)+" °C · "+nf(c.psi)+" psi · facteur "+nf(c.f,3)+"<br>"+COURT[m.apres])
+ +'<section class="pan">'+d+(PROD[m.apres]?'<label>Produit utilisé</label><div class="puce">'+PROD[m.apres].map(function(p){return '<button data-pr="'+esc(p)+'" aria-pressed="'+(p===m.produit)+'">'+esc(p)+'</button>'}).join("")+'</div>':"")
+ +'<label for="note">Note (facultatif)</label><input id="note" value="'+esc(m.note)+'" autocomplete="off"></section></div>'
+ +'<div class="colle"><button data-va="mes">Corriger</button><button id="refb" aria-pressed="'+m.ref+'">'+(m.ref?"Annuler la référence":"Membrane propre : référence")+'</button><button class="pri" id="ok"'+(envoi||!charge?" disabled":"")+'>Enregistrer</button></div>'};
+V.hist=function(){var l=liste().slice(0,40);return '<div class="tete"><h2>Historique</h2>'+(DEMO?"":'<button id="sortir" style="background:transparent">Changer de compte</button>')+'<button data-va="home">Retour</button></div>'+(l.length?'<table><thead><tr><th>Date</th><th>Efficacité</th><th class="d">PEP</th><th class="d pt">GPM</th><th class="d pt">°C</th><th class="d pt">psi</th><th>Mesure</th></tr></thead><tbody>'
+ +l.map(function(o){return '<tr><td>'+jour(o.at)+' <span class="pe">'+heure(o.at)+'</span></td><td><span class="tag '+cls(o.eff)+'">'+(o.eff==null?"—":nf(o.eff,1)+" %")+'</span></td><td class="d">'+nf(o.pep,2)+'</td><td class="d pt">'+nf(o.gpm,1)+'</td><td class="d pt">'+nf(o.temp,1)+'</td><td class="d pt">'+nf(o.psi)+'</td><td>'+(o.ref?"Référence":COURT[o.apres]||"")+(o.produit?'<br><span class="pe">'+esc(o.produit)+'</span>':'')+'</td></tr>'}).join("")
+ +'</tbody></table><p class="pe" style="padding:12px">Les 40 dernières. Pour exporter ou supprimer, ouvrez l\'onglet Osmose de l\'app Gestion.</p>':'<p>Aucune mesure encore.</p>')};
+
+function aller(x){if(x==="neuf"){m=neuf();champ="gpm";neufCh=false;x="quand"}erreur="";vue=x;dessine();$("#v").scrollTop=0}
+function tic(){var h=$("#hor");if(h){var d=new Date();h.innerHTML=d.getHours()+" h "+p2(d.getMinutes())+"<small>"+["dim.","lun.","mar.","mer.","jeu.","ven.","sam."][d.getDay()]+" "+jour(d)+"</small>"}
+ if(!t0)return;var s=Math.max(0,Math.floor((Date.now()-t0)/1000)),x=Math.floor(s/60)+":"+p2(s%60),e=$("#tim"),g=$("#gros");
+ if(e){e.textContent=x;e.style.background=s>=300?"#8fd6ab":""}if(g){g.textContent=x;$("#grosT").textContent=s>=300?"5 minutes faites : lisez le débit et la température.":"Laisser tourner au moins 5 minutes."}}
+setInterval(tic,1000);
+function dessine(){if(!vue)return;haut();etat();var v=$("#v");v.innerHTML=V[vue]();
+ var q=function(s,f){v.querySelectorAll(s).forEach(function(b){b.onclick=function(){f(b)}})},at=function(b,k){return b.getAttribute("data-"+k)};
+ q("[data-va]",function(b){aller(at(b,"va"))});
+ q("[data-suite]",function(b){m=neuf(at(b,"suite"));champ="gpm";neufCh=false;erreur="";vue="mes";dessine()});
+ q("[data-et]",function(b){fait[at(b,"et")]=!fait[at(b,"et")];dessine()});
+ q("#go",function(){t0=Date.now();ls.set("osm_t0",t0);dessine()});q("#stop",function(){t0=0;ls.set("osm_t0",0);dessine()});
+ q("[data-ap]",function(b){if(m.apres!==at(b,"ap"))m.produit="";m.apres=at(b,"ap");aller("mes")});
+ q("[data-ch]",function(b){champ=at(b,"ch");neufCh=true;dessine()});
+ q("#unit",function(){U.tu=U.tu==="C"?"F":"C";ls.set("gest_osmu",U);m.temp="";champ="temp";dessine()});
+ q("[data-k]",function(b){touche(at(b,"k"))});
+ q("#voir",suivant);
+ q("[data-pr]",function(b){m.produit=m.produit===at(b,"pr")?"":at(b,"pr");dessine()});
+ q("#refb",function(){m.ref=!m.ref;dessine()});q("#ok",enregistrer);
+ q("#sortir",function(){if(file.length){dire("Des mesures attendent encore le réseau. Réessayez après leur envoi.");return}if(confirm("Déconnecter ce poste ?"))db.sortir()});
+ var n=$("#note");if(n)n.oninput=function(){m.note=n.value};
+ if(vue==="prep")tic()}
+// Un champ rouvert se remplace au premier chiffre; ⌫ corrige la valeur affichée
+function touche(k){var x=champ==="psi"?psiV():m[champ];
+ if(k==="⌫")x=x.slice(0,-1);else{if(neufCh||champ==="psi"&&m.psi==="")x="";if(k===","&&(x.indexOf(",")>=0||!x)||x.length>=6)return;x+=k}
+ neufCh=false;m[champ]=x;erreur="";
+ $('[data-ch="'+champ+'"] .n').textContent=x||(champ==="psi"?psiV():"")||"–";$("#err").textContent=""}
+function suivant(){var o=["gpm","temp","psi"],c=calc();
+ if(!c.msg){vue="res";dessine();$("#v").scrollTop=0;return}
+ var i=o.indexOf(champ),plein=!isNaN(num(champ==="psi"?psiV():m[champ]));
+ erreur=plein&&c.c!==champ&&o.indexOf(c.c)>i?"":c.msg;champ=c.c;neufCh=true;dessine()}
+function dire(t,annul){var e=$("#toast");e.textContent=t;if(annul){var b=document.createElement("button");b.textContent="Annuler";b.onclick=function(){e.className="";annul()};e.appendChild(b)}e.className="on";clearTimeout(dire.t);dire.t=setTimeout(function(){e.className=""},annul?9000:4000)}
+function enregistrer(){var c=calc();if(c.msg||envoi||!charge)return;envoi=true;
+ var r=function(x){return Math.round(x*1000)/1000},d=today(),id=nid();
+ var rec={date:d,at:new Date().toISOString(),season:seasonOf(d),section:U.sec,gpm:r(c.g),temp:r(c.t),psi:c.psi,facteur:r(c.f),pep:r(c.pep),pepRef:m.ref?r(c.pep):c.ref,eff:c.eff==null?null:r(c.eff),apres:m.apres,produit:m.produit.trim(),ref:m.ref,reco:c.eff==null?"":O_LAV[oReco(c.eff,m.apres).k].t,note:m.note.trim(),by:me.uid,byName:me.nom,src:"manuel"};
+ var ok=noter("set",id,rec);m=neuf();fait={};t0=0;ls.set("osm_t0",0);vue="home";dessine();$("#v").scrollTop=0;setTimeout(function(){envoi=false},600);
+ dire(ok?"Mesure enregistrée":"Mémoire de l'iPad pleine : gardez la page ouverte jusqu'à l'envoi.",function(){noter("del",id);dessine();dire("Mesure annulée")})}
+
+// ---------- démarrage
+function carte(h){vue="";$("#top").innerHTML='<div id="hor" class="n"></div>';tic();$("#etat").hidden=true;$("#v").innerHTML='<section class="pan cx">'+h+'</section>'}
+function connexion(msg){carte('<h2>Poste osmose</h2><p class="pe">Même compte que l\'app Gestion.</p><form id="cf"><label for="ce">Courriel</label><input id="ce" type="email" autocomplete="username" autocapitalize="none" autocorrect="off"><label for="cp">Mot de passe</label><input id="cp" type="password" autocomplete="current-password"><div class="err" id="err" role="alert">'+(msg||"")+'</div><div class="acts"><button class="pri" id="ci">Se connecter</button></div></form>');
+ $("#cf").onsubmit=function(ev){ev.preventDefault();$("#ci").disabled=true;db.entrer($("#ce").value.trim().toLowerCase(),$("#cp").value).catch(function(e){if(!$("#ci"))return;$("#ci").disabled=false;$("#err").textContent={"auth/invalid-credential":"Courriel ou mot de passe incorrect.","auth/network-request-failed":"Pas de réseau.","auth/invalid-email":"Courriel invalide.","auth/missing-password":"Entrez le mot de passe.","auth/too-many-requests":"Trop d'essais. Attendez quelques minutes."}[e.code]||e.message})}}
+function demo(){var J=864e5,mk=function(j,g,t,eff,ap,rf){return {id:"d"+j,at:new Date(Date.now()-j*J).toISOString(),section:"",gpm:g,temp:t,psi:300,pep:g*oFact(t),eff:eff,apres:ap,ref:!!rf,produit:ap==="alcalin"?"Lavasol":""}};
+ var R=8*oFact(8);serveur=[mk(12,8,8,100,"aucun",true)];[[10,7.8,8,"aucun"],[8,7.3,7,"aucun"],[6,6.6,7,"aucun"],[5.9,7.6,8,"alcalin"],[3,7.1,8,"aucun"],[.2,6.5,8,"aucun"]].forEach(function(x){serveur.push(mk(x[0],x[1],x[2],x[1]*oFact(x[2])/R*100,x[3]))});
+ charge=true;fusion();vue="home";dessine()}
+function boot(){
+ db=window.OsmDB(window.FIREBASE_CONFIG);
+ db.surCompte(function(u){actif=false;
+  if(!u)return connexion();
+  if(!u.emailVerified){connexion("Courriel pas encore vérifié : ouvrez le lien reçu, puis reconnectez-vous.");return}
+  var em=u.email.toLowerCase();me={uid:u.uid,nom:u.displayName||em.split("@")[0]};
+  // Historique gardé sur l'iPad : affiché tout de suite, même sans réseau
+  var c=ls.get("osm_c",null);file=ls.get("osm_f",[])||[];serveur=c||[];charge=!!c;fusion();vue="home";dessine();
+  delai(db.membre(em)).then(function(s){if(s&&s.nom)me.nom=s.nom;return !!s},function(){return true}).then(function(ok){
+   if(!ok){carte("<h2>Accès en attente</h2><p>Le compte <b>"+esc(em)+"</b> n'est pas dans l'équipe.</p><div class='acts'><button class='pri' id='so'>Changer de compte</button></div>");$("#so").onclick=function(){db.sortir()};return}
+   actif=true;synchro()})})}
+["touchstart","mousedown"].forEach(function(e){document.addEventListener(e,function(){touche_=Date.now()},{passive:true})});
+// Chaque minute : renvoi des mesures en attente, relecture aux 5 minutes, retour à l'accueil après 10 minutes sans toucher, rechargement de nuit
+var min=0;setInterval(function(){min++;var repos=Date.now()-touche_;
+ if(file.length||probleme||min%5===0)synchro();
+ if(vue==="hist"&&repos>6e5||(vue==="mes"||vue==="quand")&&repos>18e5)aller("home");else if(vue==="home")dessine();
+ if(!DEMO&&vue==="home"&&!t0&&!file.length&&!probleme&&navigator.onLine&&new Date().getHours()===3&&Date.now()-ouvert>432e5)location.reload()},60000);
+function allume(){if(document.visibilityState==="visible"){if(navigator.wakeLock)navigator.wakeLock.request("screen").catch(function(){});synchro()}}
+allume();document.addEventListener("visibilitychange",allume);
+window.addEventListener("online",function(){etat();synchro()});window.addEventListener("offline",etat);
+if("serviceWorker" in navigator&&location.protocol==="https:"&&!DEMO)navigator.serviceWorker.register("sw.js").catch(function(){});
+window.__osm={oFact:oFact,oReco:oReco,O_LAV:O_LAV};
+if(DEMO)demo();else if(!window.OsmDB||!window.FIREBASE_CONFIG)carte("<h2>Page incomplète</h2><p>Vérifiez le réseau, puis rechargez.</p><div class='acts'><button class='pri' onclick='location.reload()'>Recharger</button></div>");else boot();
+})();
+</script>
+</body>
+</html>
