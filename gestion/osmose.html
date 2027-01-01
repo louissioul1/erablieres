@@ -104,10 +104,11 @@ var ls={get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSO
 var nid=function(){return "o"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
 var p2=function(n){return ("0"+n).slice(-2)};
 var today=function(){var d=new Date();return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())};
-var seasonOf=function(iso){var d=new Date(iso+"T12:00:00");return d.getMonth()>=7?d.getFullYear()+1:d.getFullYear()};
+var seasonOf=function(iso){var d=new Date(iso+"T12:00:00");return d.getFullYear()}; // nouvelle année le 1er janvier
 var MOIS=["janv.","févr.","mars","avr.","mai","juin","juill.","août","sept.","oct.","nov.","déc."];
 var jour=function(iso){var d=new Date(iso);return d.getDate()+" "+MOIS[d.getMonth()]};
 var heure=function(iso){var d=new Date(iso);return d.getHours()+" h "+p2(d.getMinutes())};
+var jourAn=function(iso){return jour(iso)+" "+new Date(iso).getFullYear()};
 var age=function(iso){var s=(Date.now()-new Date(iso))/1000;return s<60?"à l'instant":s<3600?"il y a "+Math.floor(s/60)+" min":s<86400?"il y a "+Math.floor(s/3600)+" h":"il y a "+Math.floor(s/86400)+" j"};
 
 // ---------- calculs : identiques à l'onglet Osmose de app.js
@@ -139,8 +140,8 @@ var U=ls.get("gest_osmu",{})||{};if(!U.tu)U.tu="C";U.sec=""; // une seule osmose
 var neuf=function(a){return {gpm:"",temp:"",psi:"",apres:a||"aucun",produit:"",note:"",ref:false}};
 var vue="",m=neuf(),champ="gpm",neufCh=false,t0=ls.get("osm_t0",0),erreur="",envoi=false,touche_=Date.now(),ouvert=Date.now();
 var liste=function(){return osmose.filter(function(o){return (o.section||"")===U.sec}).sort(function(a,b){return String(b.at).localeCompare(String(a.at))})};
-var SAIS=seasonOf(today()),hSais=0;
-var saison=function(o){return o.season||seasonOf(String(o.date||o.at).slice(0,10))};
+var hSais=0;
+var saison=function(o){return seasonOf(String(o.date||o.at).slice(0,10))};
 function ref(){var l=liste(),i=-1;l.some(function(o,j){if(o.ref){i=j;return true}return false});if(i<0)return null;var p=l[i].psi;
  return {psi:p,pep:Math.max.apply(null,l.slice(0,i+1).filter(function(o){return o.psi===p}).map(function(o){return +o.pep||0}))}}
 var psiV=function(){if(m.psi!=="")return m.psi;var R=ref();return R?String(R.psi).replace(".",","):""};
@@ -177,14 +178,14 @@ function etat(){var n=file.length,s=n>1?n+" mesures attendent":"Une mesure atten
 function verdict(eff,titre,sous){return '<section class="ver '+cls(eff)+'">'+(eff==null?'<div class="n">—</div>':'<div class="n">'+nf(eff,1)+'<i> %</i></div>')+'<h2>'+titre+'</h2>'
  +(eff==null?'':'<div class="jauge"><b style="width:'+Math.max(2,Math.min(100,eff))+'%"></b><span style="left:75%">75</span><span style="left:85%">85</span></div>')+'<p>'+sous+'</p></section>'}
 var V={};
-V.home=function(){var tout=liste(),l=tout.filter(function(o){return saison(o)===SAIS}),d=l[0],suite="",h;
- if(!d)h=verdict(null,charge?"Aucun PEP cette saison":"Chargement de l'historique…",charge?"Faites la première mesure avec une membrane propre, à votre pression habituelle. Elle servira de référence.":"");
+V.home=function(){var an=seasonOf(today()),tout=liste(),l=tout.filter(function(o){return saison(o)===an}),d=l[0],suite="",h;
+ if(!d)h=verdict(null,charge?"Aucun PEP en "+an:"Chargement de l'historique…",charge?"Faites la première mesure avec une membrane propre, à votre pression habituelle. Elle servira de référence.":"");
  else{var r=d.ref||d.eff==null?null:oReco(d.eff,d.apres);if(r&&r.k!=="rincage")suite=r.k;
   h=verdict(d.eff,d.ref?"Référence prise":r?(r.k==="rincage"?mot(d.eff):"À faire : "+NOM[r.k].charAt(0).toLowerCase()+NOM[r.k].slice(1)):"Pas comparée à une référence",
    "Mesuré "+age(d.at)+" · PEP "+nf(d.pep,2)+" · "+nf(d.psi)+" psi"+(r&&r.k==="rincage"?"<br>Rinçage au filtrat en fin de journée.":""))}
  var b=l.filter(function(o){return o.eff!=null}).slice(0,7).reverse();
  return '<div class="duo"><div class="gau">'+h
- +'<section class="pan pt"><h2>Dernières mesures</h2>'+(b.length?'<div class="bar">'+b.map(function(o){var c={ok:"#1f7a4a",moy:"#a85a00",bas:"#b3261e"}[cls(o.eff)],x=Math.max(4,Math.min(100,o.eff))/100;
+ +'<section class="pan pt"><h2>Dernières mesures de '+an+'</h2>'+(b.length?'<div class="bar">'+b.map(function(o){var c={ok:"#1f7a4a",moy:"#a85a00",bas:"#b3261e"}[cls(o.eff)],x=Math.max(4,Math.min(100,o.eff))/100;
   return '<div><strong style="bottom:calc(24px + (100% - 46px)*'+x+')">'+nf(o.eff)+' %</strong><i style="background:'+c+';height:calc((100% - 46px)*'+x+')"></i><span class="pe">'+jour(o.at)+'</span></div>'}).join("")+'</div>':'<p class="pe">Les efficacités vont apparaître ici.</p>')+'</section></div>'
  +'<div class="col">'+(suite?'<button class="or" data-suite="'+suite+'">Lavage fait, reprendre le PEP<small>'+NOM[suite]+'</small></button>':"")
  +'<button class="'+(suite?"":"pri")+'" data-va="neuf">Faire un PEP<small>Débit, température et pression</small></button><button id="go">'+(t0?"Arrêter le minuteur":"Partir le minuteur")+'<small>'+(t0?"Le temps est affiché en haut":DUREE+" minutes")+'</small></button><button data-va="hist">Historique<small>'+tout.length+(tout.length>1?" mesures":" mesure")+'</small></button></div></div>'};
@@ -211,11 +212,11 @@ V.res=function(){var c=calc(),r=c.eff==null?null:oReco(c.eff,m.apres),w=r&&!m.re
  +'<label for="note">Note (facultatif)</label><input id="note" value="'+esc(m.note)+'" autocomplete="off"></section></div>'
  +'<div class="colle"><button data-va="mes">Corriger</button><button id="refb" aria-pressed="'+m.ref+'">'+(m.ref?"Annuler la référence":"Membrane propre : référence")+'</button><button class="pri" id="ok"'+(envoi||!charge?" disabled":"")+'>Enregistrer</button></div>'};
 V.hist=function(){var t=liste(),S=[];t.forEach(function(o){if(S.indexOf(saison(o))<0)S.push(saison(o))});S.sort().reverse();if(S.indexOf(hSais)<0)hSais=S[0]||0;var l=t.filter(function(o){return saison(o)===hSais}).slice(0,150);return '<div class="tete"><h2>Historique</h2>'+S.map(function(x){return '<button data-sais="'+x+'" aria-pressed="'+(x===hSais)+'">'+x+'</button>'}).join("")+(DEMO?"":'<button id="sortir" style="background:transparent">Changer de compte</button>')+'<button data-va="home">Retour</button></div>'+(l.length?'<table><thead><tr><th>Date</th><th>Efficacité</th><th class="d">PEP</th><th class="d pt">GPM</th><th class="d pt">°C</th><th class="d pt">psi</th><th>Mesure</th></tr></thead><tbody>'
- +l.map(function(o){return '<tr><td>'+jour(o.at)+' <span class="pe">'+(o.sansHeure?"":heure(o.at))+'</span></td><td><span class="tag '+cls(o.eff)+'">'+(o.eff==null?"—":nf(o.eff,1)+" %")+'</span></td><td class="d">'+nf(o.pep,2)+'</td><td class="d pt">'+nf(o.gpm,1)+'</td><td class="d pt">'+nf(o.temp,1)+'</td><td class="d pt">'+(o.psi?nf(o.psi):"—")+'</td><td>'+(o.ref?"Référence":COURT[o.apres]||"")+(o.produit?'<br><span class="pe">'+esc(o.produit)+'</span>':'')+'</td></tr>'}).join("")
+ +l.map(function(o){return '<tr><td>'+jourAn(o.at)+' <span class="pe">'+(o.sansHeure?"":heure(o.at))+'</span></td><td><span class="tag '+cls(o.eff)+'">'+(o.eff==null?"—":nf(o.eff,1)+" %")+'</span></td><td class="d">'+nf(o.pep,2)+'</td><td class="d pt">'+nf(o.gpm,1)+'</td><td class="d pt">'+nf(o.temp,1)+'</td><td class="d pt">'+(o.psi?nf(o.psi):"—")+'</td><td>'+(o.ref?"Référence":COURT[o.apres]||"")+(o.produit?'<br><span class="pe">'+esc(o.produit)+'</span>':'')+'</td></tr>'}).join("")
  +'</tbody></table><p class="pe" style="padding:12px">Pour exporter ou supprimer, ouvrez l\'onglet Osmose de l\'app Gestion.</p>':'<p>Aucune mesure encore.</p>')};
 
 function aller(x){if(x==="neuf"){m=neuf();champ="gpm";neufCh=false;x="quand"}if(x==="hist")hSais=0;erreur="";vue=x;dessine();$("#v").scrollTop=0}
-function tic(){var h=$("#hor");if(h){var d=new Date();h.innerHTML=d.getHours()+" h "+p2(d.getMinutes())+"<small>"+["dim.","lun.","mar.","mer.","jeu.","ven.","sam."][d.getDay()]+" "+jour(d)+"</small>"}
+function tic(){var h=$("#hor");if(h){var d=new Date();h.innerHTML=d.getHours()+" h "+p2(d.getMinutes())+"<small>"+["dim.","lun.","mar.","mer.","jeu.","ven.","sam."][d.getDay()]+" "+jourAn(d)+"</small>"}
  if(!t0)return;var s=Math.max(0,Math.floor((Date.now()-t0)/1000)),x=Math.floor(s/60)+":"+p2(s%60),e=$("#tim");
  if(e){e.textContent=s>=DUREE*60?"Prêt":Math.floor((DUREE*60-s)/60)+":"+p2((DUREE*60-s)%60);e.style.background=s>=DUREE*60?"#8fd6ab":""}}
 setInterval(tic,1000);
