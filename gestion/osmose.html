@@ -53,17 +53,22 @@ h2{font-size:27px;line-height:1.12}
 .bar div{position:relative;flex:1;max-width:76px;margin-right:6px}
 .bar strong,.bar span,.bar i{position:absolute;left:0;right:0;text-align:center}
 .bar span{bottom:0;font-size:14px;line-height:20px;white-space:nowrap}.bar i{border-radius:5px 5px 0 0;bottom:24px}.bar strong{font-size:15px;line-height:20px}
-.quand{display:flex;align-items:center;background:#fff;border-radius:12px;padding:5px 6px 5px 18px;margin-bottom:12px;font-size:19px}.quand span{flex:1}.quand button{background:#eef1ea;min-height:46px;font-size:17px}
-.saisie{display:flex;flex-direction:column;min-height:100%}
-.mes{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-gap:14px}
-.ch{display:grid;grid-gap:10px;grid-auto-rows:minmax(84px,1fr)}
-.ch button{display:flex;align-items:center;text-align:left;border:4px solid transparent;width:100%;padding:6px 16px}
-.ch button[aria-pressed=true]{border-color:#efba59}
-.ch span{flex:1;font-size:19px}.ch .n{font-size:52px;min-width:70px;text-align:right}.ch em{font-style:normal;color:#4c5e54;width:54px;padding-left:8px}
-.ch .lig{display:flex}.ch .lig .u{width:72px;flex:none;margin-left:8px;justify-content:center;padding:4px;font-size:20px}
-.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:8px;grid-auto-rows:minmax(60px,1fr)}
-.kp button{font-size:38px;line-height:1}
-.bas2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-gap:12px;margin-top:10px}
+.pas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:8px;margin-bottom:16px}
+.pas button{min-height:66px;padding:6px 14px;text-align:left;border:3px solid transparent;font-size:16px;font-weight:600;line-height:1.2;color:#4c5e54}
+.pas button[aria-pressed=true]{border-color:#1f5a3f;color:#14241c}
+.pas b{display:block;font-size:24px;color:#14241c;margin-top:2px;white-space:nowrap;overflow:hidden}.pas small{font-size:15px;font-weight:600}
+.q{background:#fff;border-radius:16px;padding:20px 22px;display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-gap:24px;align-items:center}
+.q h2{font-size:32px}.q p{margin-top:6px}
+.val{display:flex;align-items:center;border:3px solid #1f5a3f;border-radius:12px;padding:8px 16px;margin-top:16px;min-height:84px}
+.val .n{flex:1;font-size:60px;min-height:60px}.val em{font-style:normal;font-size:24px;font-weight:700;color:#4c5e54}
+.lien{background:transparent;color:#1f5a3f;text-decoration:underline;padding:6px 0;min-height:46px;font-size:17px;text-align:left}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);grid-gap:8px}
+.kp button{height:58px;min-height:0;padding:0;font-size:28px;line-height:1;background:#e3e9e1}.kp button:active{background:#c6d1c4}
+.bas2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-gap:12px;margin-top:14px}
+.et1{background:#fff;border-radius:16px;padding:28px 28px 24px;max-width:760px;margin:0 auto}
+.et1 h2{font-size:38px;margin:8px 0 10px}.et1 p{font-size:21px}.et1 .bas2{margin-top:26px}.et1 .bas2 button{min-height:70px}
+.pt5{display:flex}.pt5 i{flex:1;height:8px;border-radius:4px;background:#dde4dc;margin-right:6px}.pt5 i.f{background:#1f5a3f}
+.gris{background:#eef1ea}
 .err{color:#b3261e;font-weight:700;padding-top:8px}.err:empty{display:none}
 .puce{display:flex;flex-wrap:wrap;margin:0 -4px}.puce button{margin:4px;background:#eef1ea;min-height:50px;font-size:17px}.puce button[aria-pressed=true]{background:#16372a;color:#fff}
 input{width:100%;min-height:52px;border:2px solid #9aaba0;border-radius:10px;padding:6px 14px;background:#fff;-webkit-appearance:none;-webkit-user-select:text;user-select:text}
@@ -71,8 +76,6 @@ label{display:block;font-weight:600;margin:12px 0 4px}
 .acts{display:grid;grid-gap:10px;margin-top:auto;padding-top:14px}
 .res{min-height:calc(100% - 84px)}.res .ver{align-self:start}
 .colle{position:-webkit-sticky;position:sticky;bottom:-14px;background:#eef1ea;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1.8fr);grid-gap:10px;margin:0 -14px -14px;padding:12px 14px 14px}
-.et button{display:flex;align-items:center;width:100%;text-align:left;margin-bottom:10px;font-weight:600;font-size:19px;line-height:1.25;min-height:76px}
-.et svg{flex:none;margin-right:14px}.et .f{background:#d9ebdf}
 table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px}
 th,td{padding:11px 12px;text-align:left;border-bottom:1px solid #dde4dc}th{font-size:15px;color:#4c5e54}td.d,th.d{text-align:right}
 .tag{color:#fff;border-radius:8px;padding:3px 9px;font-weight:700;white-space:nowrap}
@@ -80,9 +83,9 @@ th,td{padding:11px 12px;text-align:left;border-bottom:1px solid #dde4dc}th{font-
 #toast{position:fixed;left:14px;right:14px;bottom:14px;background:#14241c;color:#fff;border-radius:12px;padding:10px 12px 10px 20px;display:none;align-items:center;justify-content:space-between;min-height:66px;font-weight:600;font-size:20px;z-index:5}
 #toast.on{display:flex}#toast button{background:#efba59;color:#2b1e00;min-height:46px;margin-left:16px}
 .cx{max-width:440px;margin:3vh auto}
-@media(max-height:660px) and (min-width:760px){#v{padding:10px}.pan{padding:14px}.ver{padding:14px 20px}.ver .n{font-size:84px}.ver .n i{font-size:44px}.ver h2{font-size:27px}.ch{grid-auto-rows:minmax(66px,1fr)}.ch .n{font-size:42px}.kp{grid-auto-rows:minmax(50px,1fr)}.et button{min-height:52px;margin-bottom:6px;font-size:17px}}
-@media(max-width:759px){#hor{width:100%;padding-bottom:4px}#top{flex-wrap:wrap}#top button{padding:4px 11px;font-size:16px}.duo,.mes{grid-template-columns:minmax(0,1fr)}.duo{min-height:0}.ver .n{font-size:88px}.pt{display:none}.ch{grid-auto-rows:66px}.ch .n{font-size:38px}.colle{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}.colle .pri{grid-column:1/-1}}
-@media(min-width:760px) and (orientation:portrait){.duo{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;min-height:0}.gau{grid-template-rows:auto 250px}.col{grid-auto-rows:92px}.mes{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(320px,1fr)}}
+@media(max-height:660px) and (min-width:760px){#v{padding:10px}.pan{padding:14px}.ver{padding:14px 20px}.ver .n{font-size:84px}.ver .n i{font-size:44px}.ver h2{font-size:27px}}
+@media(max-width:759px){.q{grid-template-columns:minmax(0,1fr);padding:14px;grid-gap:12px}.q h2{font-size:25px}.val{min-height:64px;margin-top:10px}.val .n{font-size:42px;min-height:42px}.kp button{height:50px}.pas b{font-size:19px}.pas button{padding:5px 9px;font-size:14px}.et1{padding:18px}.et1 h2{font-size:28px}.et1 p{font-size:18px}#hor{width:100%;padding-bottom:4px}#top{flex-wrap:wrap}#top button{padding:4px 11px;font-size:16px}.duo,.duo{min-height:0}.ver .n{font-size:88px}.pt{display:none}.colle{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}.colle .pri{grid-column:1/-1}}
+@media(min-width:760px) and (orientation:portrait){.duo{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto;min-height:0}.gau{grid-template-rows:auto 220px}.col{grid-auto-rows:92px}.duo .col{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:112px}.duo .col button{font-size:22px;padding:8px 18px;line-height:1.2}.duo .col small{font-size:16px}.q{grid-template-columns:minmax(0,1fr);grid-gap:16px;padding:18px 22px}.q .kp{width:100%;max-width:420px;margin:0 auto}}
 </style>
 </head>
 <body>
@@ -128,7 +131,12 @@ function oReco(eff,apres){if(eff>85)return {k:"rincage"};
  if(apres==="acide")return {k:"choc"};
  if(apres==="choc")return {k:"alcalin",n:eff<50?"Encore sous 50 % après toute la séquence : prévoir le remplacement de la membrane.":"Finir par un lavage au savon, puis reprendre le PEP. Si ça ne remonte pas, faire vérifier la membrane."};
  return {k:"alcalin",n:eff<75?"Commencer par le savon. Si l'efficacité reste sous 75 % après, passer à l'acide.":""}}
-var ETAPES=["Rincer au filtrat jusqu'à ce qu'il ne reste ni sucre ni savon.","Remplir le bassin avec du filtrat propre, sans chlore.","Mettre les sorties filtrat et concentré dans ce même bassin (boucle fermée).","Régler la pression de test, toujours la même.","Laisser tourner 5 à 10 minutes à pression fixe.","Lire le débit de filtrat et sa température au même moment."];
+var ETAPES=[
+ ["Rincez la membrane","Faites passer du filtrat jusqu'à ce qu'il ne reste ni sucre ni savon."],
+ ["Remplissez le bassin","Avec du filtrat propre, sans chlore."],
+ ["Mettez les deux sorties dans ce bassin","La sortie du filtrat et celle du concentré retournent dans le même bassin. L'eau tourne en rond."],
+ ["Réglez la pression",""],
+ ["Laissez tourner 5 minutes","Ne touchez plus à la pression."]];
 var num=function(x){x=String(x).trim().replace(",",".");return x===""?NaN:+x};
 var cls=function(e){return e==null?"nul":e>85?"ok":e>=75?"moy":"bas"};
 var mot=function(e){return e>85?"Bonne efficacité":e>=75?"Efficacité en baisse":"Efficacité basse"};
@@ -137,7 +145,7 @@ var mot=function(e){return e>85?"Bonne efficacité":e>=75?"Efficacité en baisse
 var serveur=[],file=[],osmose=[],charge=false,probleme="",me={uid:"local",nom:"Moi"};
 var U=ls.get("gest_osmu",{})||{};if(!U.tu)U.tu="C";U.sec=""; // une seule osmose : membranes reliées ensemble
 var neuf=function(a){return {gpm:"",temp:"",psi:"",apres:a||"aucun",produit:"",note:"",ref:false}};
-var vue="",m=neuf(),champ="gpm",neufCh=false,fait={},t0=ls.get("osm_t0",0),erreur="",envoi=false,touche_=Date.now(),ouvert=Date.now();
+var vue="",m=neuf(),champ="gpm",neufCh=false,ep=0,choisi=false,t0=ls.get("osm_t0",0),erreur="",envoi=false,touche_=Date.now(),ouvert=Date.now();
 var liste=function(){return osmose.filter(function(o){return (o.section||"")===U.sec}).sort(function(a,b){return String(b.at).localeCompare(String(a.at))})};
 function ref(){var l=liste(),i=-1;l.some(function(o,j){if(o.ref){i=j;return true}return false});if(i<0)return null;var p=l[i].psi;
  return {psi:p,pep:Math.max.apply(null,l.slice(0,i+1).filter(function(o){return o.psi===p}).map(function(o){return +o.pep||0}))}}
@@ -167,7 +175,7 @@ function rafraichir(){var a=document.activeElement;if(vue==="home"||vue==="res"&
 
 // ---------- vues
 function haut(){$("#top").innerHTML='<div id="hor" class="n"></div>'+(t0?'<button id="tim" class="n" aria-label="Minuteur"></button>':"")+'<b id="tit">PEP de l\'osmose</b>';
- if(t0)$("#tim").onclick=function(){aller("prep")};tic()}
+ if(t0)$("#tim").onclick=function(){ep=ETAPES.length-1;aller("prep")};tic()}
 function etat(){var n=file.length,s=n>1?n+" mesures attendent":"Une mesure attend",t=DEMO?"Démo : chiffres d'essai, rien n'est enregistré.":
  probleme==="refus"?"La base de données refuse l'accès. Demandez à l'administrateur."+(n?" "+s+" sur l'iPad.":""):
  navigator.onLine===false||probleme==="reseau"?"Pas de réseau."+(n?" "+s+" sur l'iPad et partira au retour du réseau.".replace("partira",n>1?"partiront":"partira"):" Le PEP fonctionne quand même."):"";
@@ -185,16 +193,24 @@ V.home=function(){var l=liste(),d=l[0],suite="",h;
  +'<section class="pan pt"><h2>Dernières mesures</h2>'+(b.length?'<div class="bar">'+b.map(function(o){var c={ok:"#1f7a4a",moy:"#a85a00",bas:"#b3261e"}[cls(o.eff)],x=Math.max(4,Math.min(100,o.eff))/100;
   return '<div><strong style="bottom:calc(24px + (100% - 46px)*'+x+')">'+nf(o.eff)+' %</strong><i style="background:'+c+';height:calc((100% - 46px)*'+x+')"></i><span class="pe">'+jour(o.at)+'</span></div>'}).join("")+'</div>':'<p class="pe">Les efficacités vont apparaître ici.</p>')+'</section></div>'
  +'<div class="col">'+(suite?'<button class="or" data-suite="'+suite+'">Lavage fait, reprendre le PEP<small>'+NOM[suite]+'</small></button>':"")
- +'<button class="'+(suite?"":"pri")+'" data-va="neuf">Nouveau PEP<small>Débit, température, pression</small></button><button data-va="prep">Préparer le test<small>6 étapes et minuteur</small></button><button data-va="hist">Historique<small>'+l.length+(l.length>1?" mesures":" mesure")+'</small></button></div></div>'};
-V.prep=function(){return '<div class="tete"><h2>Préparer le test</h2><button data-va="home">Retour</button></div><div class="duo" style="min-height:0"><div class="et">'
- +ETAPES.map(function(x,i){return '<button data-et="'+i+'" class="'+(fait[i]?"f":"")+'" aria-pressed="'+!!fait[i]+'"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#1f5a3f" stroke-width="3"><circle cx="16" cy="16" r="13"'+(fait[i]?' fill="#1f5a3f"':'')+'/>'+(fait[i]?'<path d="M10 16l4 5 8-10" stroke="#fff"/>':'')+'</svg><span>'+x+'</span></button>'}).join("")
- +'</div><section class="pan" style="align-self:start"><h2>Pression fixe</h2><div class="n" id="gros" style="font-size:104px;margin:12px 0">0:00</div><p class="pe" id="grosT">Laisser tourner au moins 5 minutes.</p><div class="acts"><button class="'+(t0?"":"pri")+'" id="go"'+(t0?' style="background:#eef1ea"':'')+'>'+(t0?"Recommencer":"Démarrer le minuteur")+'</button>'+(t0?'<button id="stop" style="background:#eef1ea">Arrêter</button>':"")+'<button class="or" data-va="neuf">Entrer la mesure</button></div></section></div>'};
+ +'<button class="'+(suite?"":"pri")+'" data-va="debut">Faire un PEP<small>On vous guide, une étape à la fois</small></button><button data-va="neuf">J\'ai déjà mes chiffres<small>Entrer le débit, la température et la pression</small></button><button data-va="hist">Historique<small>'+l.length+(l.length>1?" mesures":" mesure")+'</small></button></div></div>'};
+V.prep=function(){var e=ETAPES[ep],fin=ep===ETAPES.length-1,R=ref(),d=ep===3?(R?"Mettez-la à <b>"+nf(R.psi)+" psi</b>, comme pour votre référence.":"Choisissez une pression et gardez toujours la même d'un PEP à l'autre."):e[1];
+ return '<section class="et1"><div class="pt5">'+ETAPES.map(function(x,i){return '<i class="'+(i<=ep?"f":"")+'"></i>'}).join("")+'</div><p class="pe" style="margin-top:14px;font-size:18px">Étape '+(ep+1)+' de '+ETAPES.length+'</p><h2>'+e[0]+'</h2><p>'+d+'</p>'
+ +(fin?'<div class="n" id="gros" style="font-size:96px;margin:18px 0 6px">5:00</div><p id="grosT">Touchez Démarrer quand la pression est stable.</p>':'')
+ +'<div class="bas2"><button class="gris" id="arr">'+(ep?"Retour":"Annuler")+'</button><button class="pri" id="av">'+(!fin?"C\'est fait, suivant":t0?"Entrer mes chiffres":"Démarrer")+'</button></div>'
+ +(fin&&t0?'<button class="lien" id="go">Recommencer les 5 minutes</button>':'<button class="lien" id="passe">Mon test est déjà prêt : entrer mes chiffres</button>')+'</section>'};
 V.quand=function(){return '<div class="tete"><h2>Quand prenez-vous ce PEP ?</h2><button data-va="home">Annuler</button></div><div class="col">'+Object.keys(QUAND).map(function(k){return '<button data-ap="'+k+'">'+QUAND[k][0]+'<small>'+QUAND[k][1]+'</small></button>'}).join("")+'</div>'};
-V.mes=function(){var C=[["gpm","Débit du filtrat","GPM",m.gpm],["temp","Température","°"+U.tu,m.temp],["psi","Pression du test","psi",psiV()]],au=U.tu==="C"?"F":"C";
- return '<div class="saisie"><div class="quand"><span>PEP pris : <b>'+COURT[m.apres].charAt(0).toLowerCase()+COURT[m.apres].slice(1)+'</b></span><button data-va="quand">Changer</button></div>'
- +'<div class="mes"><div class="ch">'+C.map(function(c){var b='<button data-ch="'+c[0]+'" aria-pressed="'+(c[0]===champ)+'"><span>'+c[1]+'</span><b class="n">'+(esc(c[3])||"–")+'</b><em>'+c[2]+'</em></button>';return c[0]==="temp"?'<div class="lig">'+b+'<button class="u" id="unit" aria-label="Changer pour °'+au+'">°'+au+'</button></div>':b}).join("")+'</div>'
- +'<div class="kp">'+["7","8","9","4","5","6","1","2","3",",","0","⌫"].map(function(k){return '<button data-k="'+k+'"'+(k==="⌫"?' aria-label="Effacer"':'')+'>'+k+'</button>'}).join("")+'</div></div>'
- +'<div class="err" id="err" role="alert">'+erreur+'</div><div class="bas2"><button data-va="home">Annuler</button><button class="pri" id="voir">'+(champ==="psi"||psiV()&&champ==="temp"?"Voir le résultat":"Suivant")+'</button></div></div>'};
+var ORDRE=["gpm","temp","psi"];
+V.mes=function(){var au=U.tu==="C"?"F":"C",R=ref(),i=ORDRE.indexOf(champ),
+ C={gpm:["Débit","GPM",m.gpm,"Quel est le débit du filtrat ?","En gallons par minute (GPM). Exemple : 7,5"],
+  temp:["Température","°"+U.tu,m.temp,"Quelle est la température du filtrat ?","Prise en même temps que le débit. Exemple : "+(U.tu==="C"?"8":"46")],
+  psi:["Pression","psi",psiV(),"À quelle pression est le test ?",R?"Votre référence est à "+nf(R.psi)+" psi. Si c'est la même, touchez Voir le résultat.":"Lisez le manomètre. Gardez toujours la même pression."]},c=C[champ];
+ return '<div class="pas">'+ORDRE.map(function(k,j){return '<button data-ch="'+k+'" aria-pressed="'+(k===champ)+'">'+(j+1)+'. '+C[k][0]+'<b><span class="v">'+(esc(C[k][2])||"–")+'</span> <small>'+C[k][1]+'</small></b></button>'}).join("")+'</div>'
+ +'<section class="q"><div><h2>'+c[3]+'</h2><p class="pe">'+c[4]+'</p><div class="val"><div class="n" id="val">'+esc(c[2])+'</div><em>'+c[1]+'</em></div>'
+ +'<div class="err" id="err" role="alert">'+erreur+'</div>'+(champ==="temp"?'<button class="lien" id="unit">Mon thermomètre est en °'+au+'</button>':'')+'</div>'
+ +'<div class="kp">'+["1","2","3","4","5","6","7","8","9",",","0","⌫"].map(function(k){return '<button data-k="'+k+'"'+(k==="⌫"?' aria-label="Effacer"':'')+'>'+k+'</button>'}).join("")+'</div></section>'
+ +'<div class="bas2"><button id="prec">'+(i?"Retour":"Annuler")+'</button><button class="pri" id="voir">'+(i===2?"Voir le résultat":"Suivant")+'</button></div>'
+ +'<p class="pe" style="margin-top:10px">PEP pris : '+COURT[m.apres].charAt(0).toLowerCase()+COURT[m.apres].slice(1)+'. <button class="lien" data-va="quand" style="min-height:40px;padding:0 8px;font-size:16px">Changer</button></p>'};
 V.res=function(){var c=calc(),r=c.eff==null?null:oReco(c.eff,m.apres),w=r&&!m.ref&&O_LAV[r.k],R=!!c.ref,d;
  d=m.ref?'<h2>Nouvelle référence</h2><p>Cette mesure devient le 100 %. Les prochaines seront comparées à elle, à '+nf(c.psi)+' psi.</p>'
  :!charge?'<h2>Chargement de l\'historique…</h2><p>Connectez l\'iPad au réseau une première fois pour charger la référence.</p>'
@@ -209,19 +225,22 @@ V.hist=function(){var l=liste().slice(0,40);return '<div class="tete"><h2>Histor
  +l.map(function(o){return '<tr><td>'+jour(o.at)+' <span class="pe">'+heure(o.at)+'</span></td><td><span class="tag '+cls(o.eff)+'">'+(o.eff==null?"—":nf(o.eff,1)+" %")+'</span></td><td class="d">'+nf(o.pep,2)+'</td><td class="d pt">'+nf(o.gpm,1)+'</td><td class="d pt">'+nf(o.temp,1)+'</td><td class="d pt">'+nf(o.psi)+'</td><td>'+(o.ref?"Référence":COURT[o.apres]||"")+(o.produit?'<br><span class="pe">'+esc(o.produit)+'</span>':'')+'</td></tr>'}).join("")
  +'</tbody></table><p class="pe" style="padding:12px">Les 40 dernières. Pour exporter ou supprimer, ouvrez l\'onglet Osmose de l\'app Gestion.</p>':'<p>Aucune mesure encore.</p>')};
 
-function aller(x){if(x==="neuf"){m=neuf();champ="gpm";neufCh=false;x="quand"}erreur="";vue=x;dessine();$("#v").scrollTop=0}
+function aller(x){if(x==="neuf"||x==="debut"){m=neuf();champ="gpm";neufCh=false;choisi=false;ep=0;if(x==="debut"&&t0){t0=0;ls.set("osm_t0",0)}x=x==="neuf"?"quand":"prep"}erreur="";vue=x;dessine();$("#v").scrollTop=0}
 function tic(){var h=$("#hor");if(h){var d=new Date();h.innerHTML=d.getHours()+" h "+p2(d.getMinutes())+"<small>"+["dim.","lun.","mar.","mer.","jeu.","ven.","sam."][d.getDay()]+" "+jour(d)+"</small>"}
  if(!t0)return;var s=Math.max(0,Math.floor((Date.now()-t0)/1000)),x=Math.floor(s/60)+":"+p2(s%60),e=$("#tim"),g=$("#gros");
- if(e){e.textContent=x;e.style.background=s>=300?"#8fd6ab":""}if(g){g.textContent=x;$("#grosT").textContent=s>=300?"5 minutes faites : lisez le débit et la température.":"Laisser tourner au moins 5 minutes."}}
+ if(e){e.textContent=s>=300?"Prêt":Math.floor((300-s)/60)+":"+p2((300-s)%60);e.style.background=s>=300?"#8fd6ab":""}if(g){var z=Math.max(0,300-s);g.textContent=Math.floor(z/60)+":"+p2(z%60);$("#grosT").textContent=z?"Attendez la fin avant de lire les chiffres.":"C'est prêt. Lisez le débit et la température en même temps."}}
 setInterval(tic,1000);
 function dessine(){if(!vue)return;haut();etat();var v=$("#v");v.innerHTML=V[vue]();
  var q=function(s,f){v.querySelectorAll(s).forEach(function(b){b.onclick=function(){f(b)}})},at=function(b,k){return b.getAttribute("data-"+k)};
  q("[data-va]",function(b){aller(at(b,"va"))});
- q("[data-suite]",function(b){m=neuf(at(b,"suite"));champ="gpm";neufCh=false;erreur="";vue="mes";dessine()});
- q("[data-et]",function(b){fait[at(b,"et")]=!fait[at(b,"et")];dessine()});
- q("#go",function(){t0=Date.now();ls.set("osm_t0",t0);dessine()});q("#stop",function(){t0=0;ls.set("osm_t0",0);dessine()});
- q("[data-ap]",function(b){if(m.apres!==at(b,"ap"))m.produit="";m.apres=at(b,"ap");aller("mes")});
- q("[data-ch]",function(b){champ=at(b,"ch");neufCh=true;dessine()});
+ q("[data-suite]",function(b){m=neuf(at(b,"suite"));champ="gpm";neufCh=false;choisi=true;ep=0;t0=0;ls.set("osm_t0",0);aller("prep")});
+ q("#arr",function(){if(ep){ep--;dessine()}else aller("home")});
+ q("#passe",chiffres);
+ q("#av",function(){if(ep<ETAPES.length-1){ep++;dessine()}else if(t0)chiffres();else{t0=Date.now();ls.set("osm_t0",t0);dessine()}});
+ q("#prec",function(){var i=ORDRE.indexOf(champ);if(i){champ=ORDRE[i-1];neufCh=true;erreur="";dessine()}else aller("home")});
+ q("#go",function(){t0=Date.now();ls.set("osm_t0",t0);dessine()});
+ q("[data-ap]",function(b){if(m.apres!==at(b,"ap"))m.produit="";m.apres=at(b,"ap");choisi=true;aller("mes")});
+ q("[data-ch]",function(b){champ=at(b,"ch");neufCh=true;erreur="";dessine()});
  q("#unit",function(){U.tu=U.tu==="C"?"F":"C";ls.set("gest_osmu",U);m.temp="";champ="temp";dessine()});
  q("[data-k]",function(b){touche(at(b,"k"))});
  q("#voir",suivant);
@@ -234,16 +253,20 @@ function dessine(){if(!vue)return;haut();etat();var v=$("#v");v.innerHTML=V[vue]
 function touche(k){var x=champ==="psi"?psiV():m[champ];
  if(k==="⌫")x=x.slice(0,-1);else{if(neufCh||champ==="psi"&&m.psi==="")x="";if(k===","&&(x.indexOf(",")>=0||!x)||x.length>=6)return;x+=k}
  neufCh=false;m[champ]=x;erreur="";
- $('[data-ch="'+champ+'"] .n').textContent=x||(champ==="psi"?psiV():"")||"–";$("#err").textContent=""}
-function suivant(){var o=["gpm","temp","psi"],c=calc();
- if(!c.msg){vue="res";dessine();$("#v").scrollTop=0;return}
- var i=o.indexOf(champ),plein=!isNaN(num(champ==="psi"?psiV():m[champ]));
- erreur=plein&&c.c!==champ&&o.indexOf(c.c)>i?"":c.msg;champ=c.c;neufCh=true;dessine()}
+ var y=x||(champ==="psi"?psiV():"");$('[data-ch="'+champ+'"] .v').textContent=y||"–";$("#val").textContent=y;$("#err").textContent=""}
+function chiffres(){champ="gpm";neufCh=false;aller(choisi?"mes":"quand")}
+// Valide la question affichée, puis passe à la suivante
+function suivant(){var i=ORDRE.indexOf(champ),x=num(champ==="psi"?psiV():m[champ]),t=U.tu==="F"?(x-32)*5/9:x;
+ erreur=champ==="gpm"&&!(x>0)?"Entrez le débit.":champ==="temp"&&isNaN(x)?"Entrez la température.":champ==="temp"&&(t<0||t>25)?"Doit être entre 0 et 25 °C (32 et 77 °F).":champ==="psi"&&!(x>0)?"Entrez la pression.":"";
+ if(erreur){neufCh=true;dessine();return}
+ if(i<2){champ=ORDRE[i+1];neufCh=true;dessine();return}
+ var c=calc();if(c.msg){champ=c.c;erreur=c.msg;neufCh=true;dessine();return}
+ vue="res";dessine();$("#v").scrollTop=0}
 function dire(t,annul){var e=$("#toast");e.textContent=t;if(annul){var b=document.createElement("button");b.textContent="Annuler";b.onclick=function(){e.className="";annul()};e.appendChild(b)}e.className="on";clearTimeout(dire.t);dire.t=setTimeout(function(){e.className=""},annul?9000:4000)}
 function enregistrer(){var c=calc();if(c.msg||envoi||!charge)return;envoi=true;
  var r=function(x){return Math.round(x*1000)/1000},d=today(),id=nid();
  var rec={date:d,at:new Date().toISOString(),season:seasonOf(d),section:U.sec,gpm:r(c.g),temp:r(c.t),psi:c.psi,facteur:r(c.f),pep:r(c.pep),pepRef:m.ref?r(c.pep):c.ref,eff:c.eff==null?null:r(c.eff),apres:m.apres,produit:m.produit.trim(),ref:m.ref,reco:c.eff==null?"":O_LAV[oReco(c.eff,m.apres).k].t,note:m.note.trim(),by:me.uid,byName:me.nom,src:"manuel"};
- var ok=noter("set",id,rec);m=neuf();fait={};t0=0;ls.set("osm_t0",0);vue="home";dessine();$("#v").scrollTop=0;setTimeout(function(){envoi=false},600);
+ var ok=noter("set",id,rec);m=neuf();ep=0;choisi=false;t0=0;ls.set("osm_t0",0);vue="home";dessine();$("#v").scrollTop=0;setTimeout(function(){envoi=false},600);
  dire(ok?"Mesure enregistrée":"Mémoire de l'iPad pleine : gardez la page ouverte jusqu'à l'envoi.",function(){noter("del",id);dessine();dire("Mesure annulée")})}
 
 // ---------- démarrage
