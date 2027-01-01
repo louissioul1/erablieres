@@ -140,7 +140,7 @@ var neuf=function(a){return {gpm:"",temp:"",psi:"",apres:a||"aucun",produit:"",n
 var vue="",m=neuf(),champ="gpm",neufCh=false,t0=ls.get("osm_t0",0),erreur="",envoi=false,touche_=Date.now(),ouvert=Date.now();
 var liste=function(){return osmose.filter(function(o){return (o.section||"")===U.sec}).sort(function(a,b){return String(b.at).localeCompare(String(a.at))})};
 var SAIS=seasonOf(today()),hSais=0;
-var saison=function(o){return o.season||seasonOf(o.date)};
+var saison=function(o){return o.season||seasonOf(String(o.date||o.at).slice(0,10))};
 function ref(){var l=liste(),i=-1;l.some(function(o,j){if(o.ref){i=j;return true}return false});if(i<0)return null;var p=l[i].psi;
  return {psi:p,pep:Math.max.apply(null,l.slice(0,i+1).filter(function(o){return o.psi===p}).map(function(o){return +o.pep||0}))}}
 var psiV=function(){if(m.psi!=="")return m.psi;var R=ref();return R?String(R.psi).replace(".",","):""};
