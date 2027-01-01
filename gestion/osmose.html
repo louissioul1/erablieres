@@ -131,12 +131,13 @@ function oReco(eff,apres){if(eff>85)return {k:"rincage"};
  if(apres==="acide")return {k:"choc"};
  if(apres==="choc")return {k:"alcalin",n:eff<50?"Encore sous 50 % après toute la séquence : prévoir le remplacement de la membrane.":"Finir par un lavage au savon, puis reprendre le PEP. Si ça ne remonte pas, faire vérifier la membrane."};
  return {k:"alcalin",n:eff<75?"Commencer par le savon. Si l'efficacité reste sous 75 % après, passer à l'acide.":""}}
+var DUREE=20; // minutes à pression fixe avant de lire les chiffres
 var ETAPES=[
  ["Rincez la membrane","Faites passer du filtrat jusqu'à ce qu'il ne reste ni sucre ni savon."],
  ["Remplissez le bassin","Avec du filtrat propre, sans chlore."],
  ["Mettez les deux sorties dans ce bassin","La sortie du filtrat et celle du concentré retournent dans le même bassin. L'eau tourne en rond."],
  ["Réglez la pression",""],
- ["Laissez tourner 5 minutes","Ne touchez plus à la pression."]];
+ ["Laissez tourner "+DUREE+" minutes","Ne touchez plus à la pression."]];
 var num=function(x){x=String(x).trim().replace(",",".");return x===""?NaN:+x};
 var cls=function(e){return e==null?"nul":e>85?"ok":e>=75?"moy":"bas"};
 var mot=function(e){return e>85?"Bonne efficacité":e>=75?"Efficacité en baisse":"Efficacité basse"};
@@ -196,9 +197,9 @@ V.home=function(){var l=liste(),d=l[0],suite="",h;
  +'<button class="'+(suite?"":"pri")+'" data-va="debut">Faire un PEP<small>On vous guide, une étape à la fois</small></button><button data-va="neuf">J\'ai déjà mes chiffres<small>Entrer le débit, la température et la pression</small></button><button data-va="hist">Historique<small>'+l.length+(l.length>1?" mesures":" mesure")+'</small></button></div></div>'};
 V.prep=function(){var e=ETAPES[ep],fin=ep===ETAPES.length-1,R=ref(),d=ep===3?(R?"Mettez-la à <b>"+nf(R.psi)+" psi</b>, comme pour votre référence.":"Choisissez une pression et gardez toujours la même d'un PEP à l'autre."):e[1];
  return '<section class="et1"><div class="pt5">'+ETAPES.map(function(x,i){return '<i class="'+(i<=ep?"f":"")+'"></i>'}).join("")+'</div><p class="pe" style="margin-top:14px;font-size:18px">Étape '+(ep+1)+' de '+ETAPES.length+'</p><h2>'+e[0]+'</h2><p>'+d+'</p>'
- +(fin?'<div class="n" id="gros" style="font-size:96px;margin:18px 0 6px">5:00</div><p id="grosT">Touchez Démarrer quand la pression est stable.</p>':'')
+ +(fin?'<div class="n" id="gros" style="font-size:96px;margin:18px 0 6px">'+DUREE+':00</div><p id="grosT">Touchez Démarrer quand la pression est stable.</p>':'')
  +'<div class="bas2"><button class="gris" id="arr">'+(ep?"Retour":"Annuler")+'</button><button class="pri" id="av">'+(!fin?"C\'est fait, suivant":t0?"Entrer mes chiffres":"Démarrer")+'</button></div>'
- +(fin&&t0?'<button class="lien" id="go">Recommencer les 5 minutes</button>':'<button class="lien" id="passe">Mon test est déjà prêt : entrer mes chiffres</button>')+'</section>'};
+ +(fin&&t0?'<button class="lien" id="go">Recommencer les '+DUREE+' minutes</button>':'<button class="lien" id="passe">Mon test est déjà prêt : entrer mes chiffres</button>')+'</section>'};
 V.quand=function(){return '<div class="tete"><h2>Quand prenez-vous ce PEP ?</h2><button data-va="home">Annuler</button></div><div class="col">'+Object.keys(QUAND).map(function(k){return '<button data-ap="'+k+'">'+QUAND[k][0]+'<small>'+QUAND[k][1]+'</small></button>'}).join("")+'</div>'};
 var ORDRE=["gpm","temp","psi"];
 V.mes=function(){var au=U.tu==="C"?"F":"C",R=ref(),i=ORDRE.indexOf(champ),
@@ -228,7 +229,7 @@ V.hist=function(){var l=liste().slice(0,40);return '<div class="tete"><h2>Histor
 function aller(x){if(x==="neuf"||x==="debut"){m=neuf();champ="gpm";neufCh=false;choisi=false;ep=0;if(x==="debut"&&t0){t0=0;ls.set("osm_t0",0)}x=x==="neuf"?"quand":"prep"}erreur="";vue=x;dessine();$("#v").scrollTop=0}
 function tic(){var h=$("#hor");if(h){var d=new Date();h.innerHTML=d.getHours()+" h "+p2(d.getMinutes())+"<small>"+["dim.","lun.","mar.","mer.","jeu.","ven.","sam."][d.getDay()]+" "+jour(d)+"</small>"}
  if(!t0)return;var s=Math.max(0,Math.floor((Date.now()-t0)/1000)),x=Math.floor(s/60)+":"+p2(s%60),e=$("#tim"),g=$("#gros");
- if(e){e.textContent=s>=300?"Prêt":Math.floor((300-s)/60)+":"+p2((300-s)%60);e.style.background=s>=300?"#8fd6ab":""}if(g){var z=Math.max(0,300-s);g.textContent=Math.floor(z/60)+":"+p2(z%60);$("#grosT").textContent=z?"Attendez la fin avant de lire les chiffres.":"C'est prêt. Lisez le débit et la température en même temps."}}
+ if(e){e.textContent=s>=DUREE*60?"Prêt":Math.floor((DUREE*60-s)/60)+":"+p2((DUREE*60-s)%60);e.style.background=s>=DUREE*60?"#8fd6ab":""}if(g){var z=Math.max(0,DUREE*60-s);g.textContent=Math.floor(z/60)+":"+p2(z%60);$("#grosT").textContent=z?"Attendez la fin avant de lire les chiffres.":"C'est prêt. Lisez le débit et la température en même temps."}}
 setInterval(tic,1000);
 function dessine(){if(!vue)return;haut();etat();var v=$("#v");v.innerHTML=V[vue]();
  var q=function(s,f){v.querySelectorAll(s).forEach(function(b){b.onclick=function(){f(b)}})},at=function(b,k){return b.getAttribute("data-"+k)};
